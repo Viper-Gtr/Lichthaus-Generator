@@ -20,10 +20,10 @@ roof, floors, windows, door and chimney, then download an STL. The interface is 
 - Zwei Fenstertypen (A und B) je Stockwerk oder je Fenster
 - Boden mit rundem Ausschnitt für ein LED-Teelicht, das Teelicht lässt sich in der Vorschau zeigen und verschieben (nur LED, keine echte Kerze)
 - Runde Hausecken, Radius je Ecke einstellbar (0 = eckig), dazu runde Dachkanten an Traufe, Ortgang, First und Graten
-- Kamin mit Spitze (Pyramide oder Kegel)
+- Kamin mit Spitze (Pyramide oder Kegel). Am Dachrand rastet er ein; zieht man ihn über die Außenwand hinaus, läuft er außen an der Wand vom Boden bis über das Dach, hohl mit Durchbruch in die Wand, damit er mitleuchtet
 - Details außen als Relief oder innen als Schatten: Fachwerk je Stockwerk, Stürze, Blumenkästen, dazu Treppe und Dachrinne, das Fallrohr ist abschaltbar und verschiebbar
 - Fachwerk nach Eifeler Art, das den Fenstern folgt: Ständer an den Ecken und neben jeder Öffnung, Riegel auf Brüstungs- und Sturzhöhe rund ums Haus, Streben in freien Feldern, Fachwerk im Giebel
-- Ziegelsteine je Stockwerk, im Fachwerk als Ausfachung, und Dachmuster: Dachziegel, Schindeln (Biberschwanz), Rillen waagrecht oder senkrecht
+- Ziegelsteine je Stockwerk, im Fachwerk als Ausfachung, um runde Fenster stufenweise gesetzt, auf Wunsch mit zufälligen hellen (flacheren) Steinen, und Dachmuster: Dachziegel, Schindeln (Biberschwanz), Rillen waagrecht oder senkrecht
 - Holzbretter je Stockwerk und im Giebel: waagrecht als Stülpschalung mit zufälligen Stößen, senkrecht mit Fuge oder gestaffelt (vorn, hinten, vorn …)
 - Giebelmotive mit einstellbaren Sprossen wie bei den Fenstern
 - Alle Reliefs sind oben und unten 45° angeschrägt und drucken ohne Stützen, unter dem Dach wachsen sie keilförmig aus der Dachfläche

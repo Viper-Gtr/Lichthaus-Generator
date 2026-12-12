@@ -48,7 +48,7 @@ for (let k = 0; k < 400; k++) {
     kHut: pick(['flach', 'spitz']), kSpH: 2 + rnd() * 12, boden: rnd() < 0.4, bodenS: 0.8 + rnd() * 2, tlD: 20 + rnd() * 30, tlX: (rnd() - 0.5) * 20, tlY: (rnd() - 0.5) * 20,
     fw: pick(['aus', 'aussen', 'innen']), fwE: cnt().map(x => x > 1), fwG: rnd() < 0.6, fwB: 1 + rnd() * 3, fwA: 6 + rnd() * 20, fwS: rnd() < 0.8,
     zg: pick(['aus', 'aussen', 'innen']), zgE: cnt().map(x => x < 2), zgL: 3 + rnd() * 8, zgH: 1.5 + rnd() * 3, zgF: 0.5 + rnd(),
-    dR: pick([0, 0.5, 2, 4, 8]), rohr: rnd() < 0.7, rohrU: rnd() * 100, br: pick(['aus', 'aussen', 'innen']), brT: cnt().map(() => pick(['aus', 'h', 'v', 'vs'])), brG: pick(['aus', 'h', 'v', 'vs']), brB: 2 + rnd() * 6, brL: 6 + rnd() * 30, brF: 0.2 + rnd(),
+    dR: pick([0, 0.5, 2, 4, 8]), zgHell: pick([0, 0, 25, 60]), rohr: rnd() < 0.7, rohrU: rnd() * 100, br: pick(['aus', 'aussen', 'innen']), brT: cnt().map(() => pick(['aus', 'h', 'v', 'vs'])), brG: pick(['aus', 'h', 'v', 'vs']), brB: 2 + rnd() * 6, brL: 6 + rnd() * 30, brF: 0.2 + rnd(),
     dz: pick(['aus', 'aussen', 'innen']), dzArt: pick(['ziegel', 'schindel', 'rilleH', 'rilleV']), dzB: 2 + rnd() * 8, dzH: 2 + rnd() * 6, dzF: 0.5 + rnd(), sturz: pick(['aus', 'aussen', 'innen']),
     kasten: pick(['aus', 'aussen', 'innen']), treppe: rnd() < 0.4, rinne: rnd() < 0.4, rT: 0.5 + rnd() * 2
   };

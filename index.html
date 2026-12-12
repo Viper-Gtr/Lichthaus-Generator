@@ -264,8 +264,7 @@ const SEC = [
     { k: 'bodenS', l: 'Bodenstärke (mm)', r: [0.8, 4, 0.1], v: P => P.boden },
     { k: 'tlD', l: 'Ausschnitt Ø (mm)', r: [10, 80, 0.5], v: P => P.boden },
     { k: 'tlX', l: 'Versatz nach rechts (mm)', r: [-150, 150, 0.5], v: P => P.boden || P.tlZeig },
-    { k: 'tlY', l: 'Versatz nach hinten (mm)', r: [-150, 150, 0.5], v: P => P.boden || P.tlZeig },
-    { k: 'tlZeig', l: 'LED-Teelicht in der Vorschau zeigen', c: 1 }],
+    { k: 'tlY', l: 'Versatz nach hinten (mm)', r: [-150, 150, 0.5], v: P => P.boden || P.tlZeig }],
     note: 'Nur für LED-Teelichter (meist Ø 38 mm), nie für echte Kerzen: PLA wird ab etwa 55 °C weich. Den Ausschnitt etwa 1 mm größer machen als dein Teelicht. Beim Bearbeiten lässt sich das Teelicht verschieben, der Ausschnitt wandert mit.' },
   { h: 'Details', f: [
     { k: 'fw', l: 'Fachwerk', o: DMODE },
@@ -279,6 +278,7 @@ const SEC = [
     { k: 'zgL', l: 'Ziegellänge (mm)', r: [2.5, 20, 0.1], v: P => P.zg !== 'aus' },
     { k: 'zgH', l: 'Ziegelhöhe (mm)', r: [1, 8, 0.1], v: P => P.zg !== 'aus' },
     { k: 'zgF', l: 'Fuge (mm)', r: [0.4, 2, 0.1], v: P => P.zg !== 'aus' },
+    { k: 'zgHell', l: 'Helle Ziegel (%)', r: [0, 60, 1], v: P => P.zg !== 'aus' },
     { k: 'br', l: 'Holzbretter', o: DMODE },
     { k: 'brT', l: 'Bretter je Stockwerk', es: BRT, v: P => P.br !== 'aus' },
     { k: 'brG', l: 'Bretter im Giebel', o: BRT, v: P => P.br !== 'aus' && P.dach !== 'flach' },
@@ -297,7 +297,7 @@ const SEC = [
     { k: 'rinne', l: 'Dachrinne', c: 1 },
     { k: 'rohr', l: 'Fallrohr', c: 1, v: P => P.rinne },
     { k: 'rohrU', l: 'Fallrohr Position (%)', r: [0, 100, 1], v: P => P.rinne && P.rohr }],
-    note: 'Das Fachwerk richtet sich nach den Fenstern: Ständer an den Ecken und neben jeder Öffnung, Riegel auf Brüstungs- und Sturzhöhe rund ums Haus, Streben in den freien Feldern. Verschiebst du ein Fenster, wandert das Fachwerk mit. Ziegel und Dachmuster sind flacher als die Balken, Ziegel füllen im Fachwerk die Felder. Waagrechte Bretter liegen als Stülpschalung übereinander (unten dick, oben dünn) mit zufälligen Stößen; senkrechte mit Fuge oder gestaffelt (vorn, hinten, vorn …). Außen: erhabenes Relief. Innen: die Wand wird dort dicker und zeichnet sich bei Licht als Schatten ab, außen bleibt sie glatt; die Vorschau zeigt ihn im Lichtmodus, berechnet aus der Materialdicke. Alle Details sind oben und unten 45° angeschrägt und drucken ohne Stützen; schmale Teile werden dafür flacher, unter dem Dach hängen sie lotrecht. Mit Treppe oder Boden beginnt die Tür über einer Schwelle.' },
+    note: 'Das Fachwerk richtet sich nach den Fenstern: Ständer an den Ecken und neben jeder Öffnung, Riegel auf Brüstungs- und Sturzhöhe rund ums Haus, Streben in den freien Feldern. Verschiebst du ein Fenster, wandert das Fachwerk mit. Ziegel und Dachmuster sind flacher als die Balken, Ziegel füllen im Fachwerk die Felder und folgen runden Fenstern stufenweise. Helle Ziegel sind zufällig verteilte, flachere Steine, die bei Licht heller durchscheinen. Waagrechte Bretter liegen als Stülpschalung übereinander (unten dick, oben dünn) mit zufälligen Stößen; senkrechte mit Fuge oder gestaffelt (vorn, hinten, vorn …). Außen: erhabenes Relief. Innen: die Wand wird dort dicker und zeichnet sich bei Licht als Schatten ab, außen bleibt sie glatt; die Vorschau zeigt ihn im Lichtmodus, berechnet aus der Materialdicke. Alle Details sind oben und unten 45° angeschrägt und drucken ohne Stützen; schmale Teile werden dafür flacher, unter dem Dach hängen sie lotrecht. Mit Treppe oder Boden beginnt die Tür über einer Schwelle.' },
   { h: 'Abstände', f: [
     { k: 'rand', l: 'Rand zur Hausecke (mm)', r: [0.8, 10, 0.1] }, { k: 'abst', l: 'Abstand zwischen Öffnungen (mm)', r: [0.8, 10, 0.1] }] }
 ];
@@ -307,7 +307,7 @@ const ALL = SEC.flatMap(s => s.f), BYK = Object.fromEntries(ALL.map(f => [f.k, f
 const KEY = 'lichthaus.v1';
 let P, preset = null, hist = [], lastPush = 0, res = null, edit = false, sel = null, gest = null, camB = null;
 try { const s = localStorage.getItem(KEY); if (s) P = L.normalize(JSON.parse(s)); } catch (e) { P = null; }
-if (!P) { P = L.normalize(L.PRESETS['Stadthaus']); preset = 'Stadthaus'; }
+if (!P) { P = L.normalize(L.PRESETS['Häuschen']); preset = 'Häuschen'; }
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) { } };
 const push = (force) => { const now = Date.now(); if (force || now - lastPush > 900) { hist.push(JSON.stringify(P)); if (hist.length > 100) hist.shift(); } lastPush = now; };
 
@@ -659,7 +659,7 @@ function pick(cx, cy) {
     if (res.door && res.door.tag === h.w && d(res.door.outline) < bd) hit = { door: true };
     if (hit) return { w: h.w, u: h.u, v: h.v, hit };
   }
-  if (res.chim) { const c = res.chim, s = cylHit(R, c.C, c.a * 1.25 + 0.6, c.C[2] - c.a * 2, c.top); if (s !== null && (!h || s < h.tt + 1)) return { chim: true }; }
+  if (res.chim) { const c = res.chim, s = c.hitC ? cylHit(R, c.hitC, c.a * 1.25 + 0.6, 0, c.top) : cylHit(R, c.C, c.a * 1.25 + 0.6, c.C[2] - c.a * 2, c.top); if (s !== null && (!h || s < h.tt + 1)) return { chim: true }; }
   if (tlOn()) { const s = cylHit(R, tlPos(res), 19.5, res.bt, res.bt + 26); if (s !== null) return { tl: true }; }
   return h ? { w: h.w, u: h.u, v: h.v, hit: null } : null;
 }
@@ -735,8 +735,10 @@ function moveTo(cx, cy) {
     if (!h) for (const k in res.faces) { const G = res.faces[k]; if (k !== m.tag && !G.wall && G.role === c.role) { const q = onWall(Rc, G); if (q) { F = G; h = q; tag = k; } } }
     if (tag !== m.tag) { m.tag = tag; if (typeof F.side === 'number') { P.kSeite = F.side; setVal('#f-kSeite', F.side); } }
     h = h || onWall(Rc, F, true); if (!h) return;
-    const su = snapTo(h.u, [0], [{ val: F.uS / 2 }].concat(F.items.map(o => ({ val: o.u, w: tag, K: o.outline }))), thr);
-    const sv = snapTo(h.v, [0], F.items.map(o => ({ val: o.v, w: tag, K: o.outline })), thr);
+    // am Rand rastet der Kamin dort ein, wo er gerade noch ganz ueber dem Innenraum steht; weiter hinaus wandert er aussen an die Wand
+    const lu = tag === c.tag ? c.snapU || [] : [], lv = tag === c.tag ? c.snapV || [] : [];
+    const su = snapTo(h.u, [0], [{ val: F.uS / 2 }].concat(lu.map(x => ({ val: x })), F.items.map(o => ({ val: o.u, w: tag, K: o.outline }))), thr);
+    const sv = snapTo(h.v, [0], lv.map(x => ({ val: x })).concat(F.items.map(o => ({ val: o.v, w: tag, K: o.outline }))), thr);
     guides = mkGuides(tag, su, sv);
     const kU = r1(Math.max(0, Math.min(100, su.x / F.uS * 100))), kV = r1(Math.max(0, Math.min(100, sv.x / F.vS * 100)));
     if (kU === P.kU && kV === P.kV && tag === c.tag) return refresh();
@@ -850,12 +852,12 @@ function overlay() {
   const at = (W, u, v, o) => [W.O[0] + u * W.eu[0] + v * W.ev[0] + o * W.n[0], W.O[1] + u * W.eu[1] + v * W.ev[1] + o * W.n[1], W.O[2] + u * W.eu[2] + v * W.ev[2] + o * W.n[2]];
   const quad = (X, W, q, c) => { for (const p of [q[0], q[1], q[2], q[0], q[2], q[3]]) X.push(p[0], p[1], p[2], W.n[0], W.n[1], W.n[2], c); };
   const seg = (X, W, A, B, c, wd, o) => { const l = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, nx = -(B[1] - A[1]) / l * wd, ny = (B[0] - A[0]) / l * wd; quad(X, W, [at(W, A[0] - nx, A[1] - ny, o), at(W, B[0] - nx, B[1] - ny, o), at(W, B[0] + nx, B[1] + ny, o), at(W, A[0] + nx, A[1] + ny, o)], c); };
-  const ring = (X, W, K, c, wd) => { for (let i = 0; i < K.length; i++) seg(X, W, K[i], K[(i + 1) % K.length], c, wd, 0.15); };
+  const ring = (X, W, K, c, wd, o = 0.15) => { for (let i = 0; i < K.length; i++) seg(X, W, K[i], K[(i + 1) % K.length], c, wd, o); };
   if (edit && res && res.faces) {
     const cl = (on, ok) => on ? 4 : ok ? 6 : 5, wd = on => wd0 * (on ? 1.7 : 1);
     for (const w in res.faces) for (const o of res.faces[w].items) { const on = !!(sel && sel.w === w && sel.k === o.k); ring(a, res.faces[w], o.outline, cl(on, o.ok), wd(on)); }
     if (res.door) { const on = !!(sel && sel.door); ring(a, res.faces[res.door.tag], res.door.outline, cl(on, res.door.ok), wd(on)); }
-    if (res.chim) { const on = !!(sel && sel.chim); ring(a, res.faces[res.chim.tag], res.chim.outline, cl(on, res.chim.ok), wd(on)); }
+    if (res.chim) { const on = !!(sel && sel.chim), c = res.chim; ring(a, res.faces[c.rTag || c.tag], c.rOutline || c.outline, cl(on, c.ok), wd(on), c.rOff || 0.15); }
     const hd = !gest || !gest.mv || gest.mv.rs ? handleOf() : null;
     if (hd) {
       const W = res.faces[hd.w], r = hd.size, K = [[hd.u - r, hd.v - r], [hd.u + r, hd.v - r], [hd.u + r, hd.v + r], [hd.u - r, hd.v + r]];
