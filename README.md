@@ -14,6 +14,7 @@ roof, floors, windows, door and chimney, then download an STL. The interface is 
 - Fenster: Rechteck, Rundbogen, Spitzbogen, rund, Herz oder Stern, mit Sprossen. Die Anzahl je Wand und Stockwerk steht in einer Tabelle
 - Giebelmotiv, Tür bis zum Boden, Dachfenster, Kamin (eckig oder rund, auf Wunsch hohl) und eine Lochreihe am Sockel
 - Vorlagen, Rückgängig, Einstellungen als Datei sichern und laden, 3D-Vorschau mit Lichtmodus
+- Bearbeiten in der Vorschau: Fenster, Giebelmotive und Tür antippen und mit Finger oder Maus verschieben, neue Fenster setzen, löschen, Form und Größe je Fenster ändern
 
 Was nicht passt, lässt der Generator weg und nennt es. Ist das Dach flacher als 45°, setzt er innen eine 45°-Decke,
 damit das Haus ohne Stützen druckt.

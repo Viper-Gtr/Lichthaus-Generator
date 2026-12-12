@@ -15,7 +15,14 @@ function run(name, P, save) {
   if (save && out) { fs.mkdirSync(out, { recursive: true }); fs.writeFileSync(path.join(out, name + '.stl'), Buffer.from(L.stl(r))); }
   return r;
 }
-for (const k in L.PRESETS) run(k, L.PRESETS[k], true);
+for (const k in L.PRESETS) {
+  const r = run(k, L.PRESETS[k], true);
+  // Tabelle in freie Belegung umwandeln: das Haus muss gleich bleiben
+  const P = L.normalize(L.PRESETS[k]);
+  for (const w of L.WALLS) P.frei[w] = r.walls[w].items.map(o => ({ t: o.t, u: o.u, v: o.v }));
+  const r2 = run(k + '-frei', P, false);
+  if (!r2 || r2.info.tris !== r.info.tris || Math.abs(r2.info.vol - r.info.vol) > 1e-6) { console.log('FALSCH', k, 'freie Belegung weicht ab'); bad++; }
+}
 // Zufall
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const pick = a => a[Math.floor(rnd() * a.length)];
@@ -37,6 +44,15 @@ for (let k = 0; k < 400; k++) {
     kamin: pick(['kein', 'eckig', 'rund']), kSeite: pick([0, 1]), kU: rnd() * 100, kV: rnd() * 100, kGr: 4 + rnd() * 10, kH: 3 + rnd() * 15, kHohl: rnd() < 0.6,
     loch: rnd() < 0.3, lD: 1.5 + rnd() * 3, lA: 3 + rnd() * 6, lH: 3 + rnd() * 6
   };
+  if (rnd() < 0.5) {
+    P.frei = {};
+    for (const w of L.WALLS) if (rnd() < 0.5) P.frei[w] = Array.from({ length: Math.floor(rnd() * 6) }, () => {
+      const o = { t: pick(['f', 'g']), u: rnd() * 120, v: rnd() * 150 };
+      if (rnd() < 0.5) o.f = pick(L.FORMEN);
+      if (rnd() < 0.5) { o.b = 3 + rnd() * 20; o.h = 3 + rnd() * 20; }
+      return o;
+    });
+  }
   run('zufall' + k, P, false); n++;
 }
 console.log(n, 'Zufallsfaelle in', ((Date.now() - t0) / n).toFixed(1), 'ms je Haus;', bad, 'Fehler');

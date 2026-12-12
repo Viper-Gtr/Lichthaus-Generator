@@ -37,6 +37,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 canvas:active{cursor:grabbing}
 .tools{position:absolute;top:10px;right:10px;display:flex;gap:8px}
 .tools button{background:color-mix(in srgb,var(--bg) 85%,transparent)}
+#edit[aria-pressed=true]{background:#4cc3ff;border-color:#4cc3ff;color:#06202f}
 #lamp[aria-pressed=true]{background:#ffcf73;border-color:#ffcf73;color:#2a1d00}
 #bar{display:grid;gap:4px;padding:10px max(14px,1.5vw);font-size:14px;border-top:1px solid var(--line)}
 #info{display:flex;flex-wrap:wrap;gap:2px 14px;color:var(--mut)}
@@ -47,6 +48,16 @@ canvas:active{cursor:grabbing}
 #warn li+li{margin-top:2px}
 #warn li.w::marker{color:var(--acc)}
 #warn li.h{color:var(--mut)}
+#ed{display:grid;gap:6px}
+#ed .note{margin:0}
+.edrow{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
+.edrow b{flex-basis:100%;font-weight:600}
+.mini{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--mut)}
+.mini input{width:62px;padding:0 6px}
+#eF{width:auto}
+button:disabled,input:disabled,select:disabled{opacity:.45;cursor:default}
+td.frei{font-size:14px;color:var(--mut);padding:4px 6px}
+td.frei button{margin-left:10px;min-height:36px;font-size:14px}
 .ok{color:light-dark(#11763d,#5ad08b)}
 .bad{color:var(--acc)}
 #msg{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:9;max-width:calc(100% - 32px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px}
@@ -80,6 +91,7 @@ table.mx{border-collapse:collapse;margin-top:12px}
   .tools{top:8px;right:8px}
   #bar{padding:8px 12px;font-size:13px}
   #warn{max-height:16vh}
+  .editing #info{display:none}
   #panel{border:0;overflow:visible;padding:4px 12px 40px}
 }
 @media(prefers-reduced-motion:reduce){#view{transition:none}}
@@ -99,12 +111,23 @@ table.mx{border-collapse:collapse;margin-top:12px}
     <div id="view" class="night">
       <canvas id="cv" tabindex="0" aria-label="3D-Vorschau des Hauses. Drehen mit Ziehen oder Pfeiltasten, zoomen mit Mausrad, zwei Fingern oder Plus und Minus"></canvas>
       <div class="tools">
+        <button id="edit" aria-pressed="false" aria-label="Bearbeiten" title="Fenster und Tür verschieben, hinzufügen oder löschen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span class="lg">Bearbeiten</span></button>
         <button id="lamp" aria-pressed="true" title="Licht an oder aus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2V17h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"/></svg>Licht</button>
         <button id="reset" class="ico" aria-label="Ansicht zurücksetzen" title="Ansicht zurücksetzen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
       </div>
     </div>
     <div id="bar">
       <div id="info">Haus wird gebaut …</div>
+      <div id="ed" hidden>
+        <div class="edrow">
+          <b id="edT">Nichts ausgewählt</b>
+          <select id="eF" aria-label="Form der Öffnung"></select>
+          <label class="mini">B<input id="eB" type="number" min="2" max="200" step="0.5" inputmode="decimal" aria-label="Breite in mm"></label>
+          <label class="mini">H<input id="eH" type="number" min="2" max="230" step="0.5" inputmode="decimal" aria-label="Höhe in mm"></label>
+          <button id="eDel" aria-label="Löschen" title="Löschen (Entf)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg><span class="lg">Löschen</span></button>
+        </div>
+        <p class="note" id="edHint"></p>
+      </div>
       <details id="hw" hidden><summary id="hsum"></summary><ul id="warn"></ul></details>
     </div>
   </section>
@@ -184,7 +207,7 @@ const ALL = SEC.flatMap(s => s.f), BYK = Object.fromEntries(ALL.map(f => [f.k, f
 
 /* Zustand */
 const KEY = 'lichthaus.v1';
-let P, preset = null, hist = [], lastPush = 0, res = null;
+let P, preset = null, hist = [], lastPush = 0, res = null, edit = false, sel = null, gest = null, camB = null;
 try { const s = localStorage.getItem(KEY); if (s) P = L.normalize(JSON.parse(s)); } catch (e) { P = null; }
 if (!P) { P = L.normalize(L.PRESETS['Stadthaus']); preset = 'Stadthaus'; }
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) { } };
@@ -201,15 +224,17 @@ const field = f => {
 function matrix() {
   const n = P.etagen;
   return `<div class="scroll"><table class="mx"><tr><th>Fenster je Wand</th>${Array.from({ length: n }, (_, e) => `<th>${e ? e + '. OG' : 'EG'}</th>`).join('')}<th>Giebel</th></tr>` +
-    L.WALLS.map(w => `<tr><th>${L.WNAME[w]}</th>${P.win[w].map((v, e) => `<td><input type="number" min="0" max="12" step="1" id="m-${w}-${e}" aria-label="${L.WNAME[w]} ${e ? e + '. OG' : 'EG'}"></td>`).join('')}<td><input type="number" min="0" max="6" step="1" id="g-${w}" aria-label="${L.WNAME[w]} Giebel"></td></tr>`).join('') + '</table></div>';
+    L.WALLS.map(w => P.frei[w] ? `<tr><th>${L.WNAME[w]}</th><td colspan="${n + 1}" class="frei">frei belegt<button type="button" class="auto" data-w="${w}">Wieder automatisch</button></td></tr>` : `<tr><th>${L.WNAME[w]}</th>${P.win[w].map((v, e) => `<td><input type="number" min="0" max="12" step="1" id="m-${w}-${e}" aria-label="${L.WNAME[w]} ${e ? e + '. OG' : 'EG'}"></td>`).join('')}<td><input type="number" min="0" max="6" step="1" id="g-${w}" aria-label="${L.WNAME[w]} Giebel"></td></tr>`).join('') + '</table></div>' +
+    (L.WALLS.some(w => P.frei[w]) ? '<p class="note">Frei belegte Wände folgen nicht der Tabelle. Form und Größe kommen weiter von hier, außer du hast sie beim Bearbeiten für ein Fenster geändert.</p>' : '');
 }
 function renderForm() {
+  sel = null;
   $('#form').innerHTML = SEC.map((s, i) => `<section id="s-${i}"><h2>${esc(s.h)}</h2><div class="grid">${s.f.map(field).join('')}</div>${s.mx ? '<div id="mx">' + matrix() + '</div>' : ''}${s.note ? `<p class="note">${esc(s.note)}</p>` : ''}</section>`).join('');
   fill();
 }
 function fill() {
   for (const f of ALL) { const el = $('#f-' + f.k); if (f.c) el.checked = !!P[f.k]; else el.value = P[f.k]; }
-  for (const w of L.WALLS) { P.win[w].forEach((v, e) => { $(`#m-${w}-${e}`).value = v; }); $('#g-' + w).value = P.gab[w]; }
+  for (const w of L.WALLS) { P.win[w].forEach((v, e) => { const el = $(`#m-${w}-${e}`); if (el) el.value = v; }); const g = $('#g-' + w); if (g) g.value = P.gab[w]; }
   vis();
 }
 function vis() {
@@ -219,6 +244,11 @@ function vis() {
   ks.options[0].text = lab[0]; ks.options[1].text = lab[1];
   document.querySelectorAll('.pre').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === preset ? 'true' : 'false'));
 }
+$('#form').addEventListener('click', e => {
+  const b = e.target.closest('.auto'); if (!b) return;
+  push(true); P.frei[b.dataset.w] = null; if (sel && sel.w === b.dataset.w) sel = null;
+  $('#mx').innerHTML = matrix(); fill(); preset = null; store(); schedule();
+});
 $('#form').addEventListener('input', e => {
   const el = e.target, id = el.id;
   let m;
@@ -254,8 +284,8 @@ function build() {
   try { res = L.generate(P); } catch (err) { hints([err.message], []); return; }
   const i = res.info;
   $('#info').innerHTML = `<span><b>${fmt(i.hoehe)} mm</b> hoch</span><span><b>${fmt(res.P.W, 0)} × ${fmt(res.P.D, 0)} mm</b> Grundfläche</span><span>innen <b>${fmt(i.innen[0])} × ${fmt(i.innen[1])} mm</b></span><span><b>${fmt(i.vol / 1000, 1)} cm³</b></span><span class="${i.dicht ? 'ok' : 'bad'}">${i.dicht ? 'Netz dicht' : 'Netz nicht dicht'}</span>`;
-  hints(res.warn, res.hint);
-  upload(res, refit); refit = false;
+  if (!(gest && gest.mv)) hints(res.warn, res.hint);
+  upload(res, refit); refit = false; showSel();
 }
 
 function hints(ws, hs) {
@@ -304,7 +334,7 @@ const V = {
   n: a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }
 };
 const cam = { yaw: -0.62, pitch: 0.32, zoom: 1, ctr: [0, 0, 0], R: 100 };
-let glow = true, nVert = 0, prog, buf;
+let glow = true, nVert = 0, prog, buf, ovBuf, ovN = 0;
 if (!gl) $('#info').textContent = 'Dieser Browser zeigt kein WebGL. Die STL lässt sich trotzdem herunterladen.';
 else {
   const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; };
@@ -312,12 +342,13 @@ else {
   gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec3 p;attribute vec3 n;attribute float c;uniform mat4 M;varying vec3 N;varying float C;varying vec3 Q;void main(){N=n;C=c;Q=p;gl_Position=M*vec4(p,1.0);}'));
   gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, `precision mediump float;varying vec3 N;varying float C;varying vec3 Q;uniform float G;uniform vec3 K;uniform float R;
 void main(){vec3 n=normalize(N);vec3 l1=normalize(vec3(-0.55,-0.85,0.9));vec3 l2=normalize(vec3(0.8,0.35,0.35));
+if(C>3.5){vec3 k=C<4.5?vec3(0.3,0.8,1.0):(C<5.5?vec3(1.0,0.28,0.32):(G>0.5?vec3(1.0):vec3(0.12,0.13,0.17)));gl_FragColor=vec4(k,C>5.5?0.75:1.0);return;}
 if(C>2.5){float d=length(Q.xy-K.xy)/R;float a=(1.0-smoothstep(0.35,1.5,d));gl_FragColor=G>0.5?vec4(1.0,0.74,0.38,a*0.5*exp(-d*d*1.6)):vec4(0.0,0.0,0.0,a*0.12);return;}
 float l=max(dot(n,l1),0.0)*0.62+max(dot(n,l2),0.0)*0.22+0.24;vec3 b=vec3(0.97,0.96,0.93)*l;
 if(G>0.5){b=(C>0.5&&C<1.5)?vec3(1.0,0.8,0.46)*(0.82+0.25*max(dot(n,l1),0.0)):vec3(0.5,0.4,0.31)*l+vec3(0.12,0.07,0.025);}
 gl_FragColor=vec4(b,1.0);}`));
   gl.linkProgram(prog); gl.useProgram(prog);
-  buf = gl.createBuffer();
+  buf = gl.createBuffer(); ovBuf = gl.createBuffer();
   gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 }
 function upload(r, fit) {
@@ -333,13 +364,12 @@ function upload(r, fit) {
   for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) { a.set([cx + x * g, cy + y * g, -0.05, 0, 0, 1, 3], o); o += 7; }
   nVert = n * 3 + 6;
   gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, a, gl.STATIC_DRAW);
-  const at = (nm, s, off) => { const l = gl.getAttribLocation(prog, nm); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, s, gl.FLOAT, false, 28, off); };
-  at('p', 3, 0); at('n', 3, 12); at('c', 1, 24);
   cam.ctr = [cx, cy, z1 * 0.5]; cam.R = Math.max(x1 - x0, y1 - y0) * 0.9;
   cam.r = Math.hypot(x1 - x0, y1 - y0, z1) / 2;
   if (fit) cam.zoom = 1;
-  draw();
+  overlay(); draw();
 }
+function attribs() { for (const [nm, sz, off] of [['p', 3, 0], ['n', 3, 12], ['c', 1, 24]]) { const l = gl.getAttribLocation(prog, nm); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, sz, gl.FLOAT, false, 28, off); } }
 function draw() {
   if (!gl || !nVert) return;
   const w = cv.clientWidth, h = cv.clientHeight, d = Math.min(window.devicePixelRatio || 1, 2);
@@ -357,15 +387,173 @@ function draw() {
   gl.uniformMatrix4fv(gl.getUniformLocation(prog, 'M'), false, new Float32Array(M));
   gl.uniform1f(gl.getUniformLocation(prog, 'G'), glow ? 1 : 0);
   gl.uniform3fv(gl.getUniformLocation(prog, 'K'), cam.ctr); gl.uniform1f(gl.getUniformLocation(prog, 'R'), cam.R);
-  gl.drawArrays(gl.TRIANGLES, 0, nVert);
+  camB = { e, x, y, z, asp, f };
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf); attribs(); gl.drawArrays(gl.TRIANGLES, 0, nVert);
+  if (ovN) { gl.bindBuffer(gl.ARRAY_BUFFER, ovBuf); attribs(); gl.drawArrays(gl.TRIANGLES, 0, ovN); }
 }
+/* Bearbeiten: Oeffnungen antippen, ziehen, setzen und loeschen */
+const r1 = v => Math.round(v * 10) / 10;
+const snap = (x, arr) => { let b = x, d = 1.2; for (const a of arr) if (Math.abs(a - x) < d) { d = Math.abs(a - x); b = a; } return b; };
+function changed() { preset = null; vis(); store(); schedule(); }
+function refresh() { showSel(); overlay(); draw(); }
+function selItem() {
+  if (!sel || !res || !res.walls) return null;
+  if (sel.door) return res.door ? { door: true } : null;
+  const o = res.walls[sel.w].items.find(o => o.k === sel.k);
+  return o ? { o } : null;
+}
+// Wand von der Tabelle auf freie Belegung umstellen, die Oeffnungen bleiben, wo sie sind
+function freeWall(w) {
+  if (P.frei[w]) return;
+  P.frei[w] = L.generate(P).walls[w].items.map(o => ({ t: o.t, u: o.u, v: o.v }));
+  $('#mx').innerHTML = matrix(); fill();
+}
+function ray(cx, cy) {
+  if (!camB) return null;
+  const b = cv.getBoundingClientRect(), sx = ((cx - b.left) / b.width * 2 - 1) * camB.asp / camB.f, sy = (1 - (cy - b.top) / b.height * 2) / camB.f;
+  const { e, x, y, z } = camB;
+  return { e, d: V.n([x[0] * sx + y[0] * sy - z[0], x[1] * sx + y[1] * sy - z[1], x[2] * sx + y[2] * sy - z[2]]) };
+}
+function onWall(R, W, any) {
+  if (!R) return null;
+  const dn = V.dot(R.d, W.n); if (dn > -1e-6) return null;
+  const tt = V.dot(V.sub(W.O, R.e), W.n) / dn; if (tt <= 0) return null;
+  const q = V.sub([R.e[0] + R.d[0] * tt, R.e[1] + R.d[1] * tt, R.e[2] + R.d[2] * tt], W.O), u = V.dot(q, W.eu), v = V.dot(q, W.ev);
+  return any || L.pip([u, v], W.uv) ? { u, v, tt } : null;
+}
+function pick(cx, cy) {
+  if (!res || !res.walls) return null;
+  const R = ray(cx, cy); let h = null;
+  for (const w of L.WALLS) { const q = onWall(R, res.walls[w]); if (q && (!h || q.tt < h.tt)) { h = q; h.w = w; } }
+  if (!h) return null;
+  const d = K => L.pip([h.u, h.v], K) ? 0 : L.dpoly([h.u, h.v], K);
+  let hit = null, bd = 2;
+  for (const o of res.walls[h.w].items) { const q = d(o.outline); if (q < bd) { bd = q; hit = { k: o.k }; } }
+  if (res.door && res.door.tag === h.w && d(res.door.outline) < bd) hit = { door: true };
+  return { w: h.w, u: h.u, v: h.v, hit };
+}
+function tap(pk) {
+  if (pk && !pk.hit) {
+    push(true); freeWall(pk.w);
+    P.frei[pk.w].push({ t: pk.v > P.H ? 'g' : 'f', u: r1(pk.u), v: r1(pk.v) });
+    sel = { w: pk.w, k: P.frei[pk.w].length - 1 }; changed();
+  } else if (!pk) sel = null;
+  refresh();
+}
+function startMove() {
+  const pk = gest.pk, W = res.walls[pk.w], h0 = onWall(ray(gest.x0, gest.y0), W, true);
+  if (!h0) return;
+  push(true);
+  if (pk.hit.door) { gest.mv = { door: true, W, h0, u0: res.door.u }; return; }
+  freeWall(pk.w);
+  // die gezogene Oeffnung kommt ans Ende: stoesst sie an, wird sie selbst rot und nicht ihr Nachbar
+  const A = P.frei[pk.w], it = A.splice(pk.hit.k, 1)[0]; A.push(it);
+  sel = { w: pk.w, k: A.length - 1 };
+  gest.mv = { w: pk.w, W, h0, u0: it.u, v0: it.v, it };
+}
+function moveTo(cx, cy) {
+  const m = gest.mv, h = onWall(ray(cx, cy), m.W, true); if (!h) return;
+  const S = m.W.S;
+  let u = m.u0 + h.u - m.h0.u, v = m.v0 + h.v - m.h0.v;
+  if (m.door) {
+    const tv = snap(r1(Math.max(-S / 2, Math.min(S / 2, u - S / 2))), [0]);
+    if (tv === P.tVers) return;
+    P.tVers = tv; $('#f-tVers').value = tv;
+  } else {
+    const oth = P.frei[m.w].filter(o => o !== m.it), su = [S / 2].concat(oth.map(o => o.u)), sv = oth.map(o => o.v);
+    if (res.door && res.door.tag === m.w) su.push(res.door.u);
+    let vmax = 0; for (const p of m.W.uv) vmax = Math.max(vmax, p[1]);
+    u = snap(r1(Math.max(0, Math.min(S, u))), su); v = snap(r1(Math.max(0, Math.min(vmax, v))), sv);
+    if (u === m.it.u && v === m.it.v) return;
+    m.it.u = u; m.it.v = v;
+  }
+  changed();
+}
+function nudge(du, dv) {
+  push();
+  if (sel.door) { P.tVers = r1(P.tVers + du); $('#f-tVers').value = P.tVers; }
+  else { freeWall(sel.w); const it = P.frei[sel.w][sel.k]; it.u = r1(it.u + du); it.v = r1(it.v + dv); }
+  changed();
+}
+function del() {
+  if (!sel) return;
+  push(true);
+  if (sel.door) { P.tuer = 'keine'; fill(); }
+  else { freeWall(sel.w); P.frei[sel.w].splice(sel.k, 1); }
+  sel = null; changed(); refresh();
+}
+function setForms(list) { const el = $('#eF'); if (el.options.length !== list.length) el.innerHTML = list.map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join(''); }
+function setVal(id, v) { const el = $(id); if (document.activeElement !== el) el.value = v; }
+function showSel() {
+  $('#ed').hidden = !edit; $('#stage').classList.toggle('editing', edit);
+  if (!edit) return;
+  const s = selItem();
+  for (const id of ['#eF', '#eB', '#eH', '#eDel']) $(id).disabled = !s;
+  if (!s) { $('#edT').textContent = 'Nichts ausgewählt'; return; }
+  if (s.door) {
+    $('#edT').textContent = L.WNAME[res.door.tag] + ': Tür' + (res.door.ok ? '' : ' (passt nicht)');
+    setForms(FORMS.slice(0, 3)); setVal('#eF', P.tForm); setVal('#eB', P.tB); setVal('#eH', P.tH);
+  } else {
+    const o = s.o;
+    $('#edT').textContent = L.WNAME[sel.w] + ': ' + (o.t === 'g' ? 'Giebelmotiv' : 'Fenster') + (o.ok ? '' : ' (passt nicht)');
+    setForms(FORMS); setVal('#eF', o.f); setVal('#eB', o.b); setVal('#eH', o.h); $('#eH').disabled = o.f === 'rund';
+  }
+}
+// Umrisse der Oeffnungen als schmale Baender knapp vor der Wand
+function overlay() {
+  if (!gl) return;
+  const a = [];
+  if (edit && res && res.walls) {
+    const ring = (W, K, c) => {
+      const wd = Math.max(0.3, cam.r * 0.006) * (c === 4 ? 1.7 : 1), o = 0.15;
+      const at = (u, v) => [W.O[0] + u * W.eu[0] + v * W.ev[0] + o * W.n[0], W.O[1] + u * W.eu[1] + v * W.ev[1] + o * W.n[1], W.O[2] + u * W.eu[2] + v * W.ev[2] + o * W.n[2]];
+      for (let i = 0; i < K.length; i++) {
+        const A = K[i], B = K[(i + 1) % K.length], l = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, nx = -(B[1] - A[1]) / l * wd, ny = (B[0] - A[0]) / l * wd;
+        const q = [at(A[0] - nx, A[1] - ny), at(B[0] - nx, B[1] - ny), at(B[0] + nx, B[1] + ny), at(A[0] + nx, A[1] + ny)];
+        for (const p of [q[0], q[1], q[2], q[0], q[2], q[3]]) a.push(p[0], p[1], p[2], W.n[0], W.n[1], W.n[2], c);
+      }
+    };
+    for (const w of L.WALLS) for (const o of res.walls[w].items) ring(res.walls[w], o.outline, sel && !sel.door && sel.w === w && sel.k === o.k ? 4 : o.ok ? 6 : 5);
+    if (res.door) ring(res.walls[res.door.tag], res.door.outline, sel && sel.door ? 4 : res.door.ok ? 6 : 5);
+  }
+  ovN = a.length / 7;
+  gl.bindBuffer(gl.ARRAY_BUFFER, ovBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(a), gl.DYNAMIC_DRAW);
+}
+function hover(e) { const pk = pick(e.clientX, e.clientY); cv.style.cursor = pk ? (pk.hit ? 'move' : 'copy') : ''; }
+$('#edit').addEventListener('click', e => {
+  edit = !edit; e.currentTarget.setAttribute('aria-pressed', edit);
+  if (!edit) { sel = null; cv.style.cursor = ''; }
+  refresh();
+});
+$('#edHint').textContent = matchMedia('(pointer:coarse)').matches
+  ? 'Antippen wählt aus, Ziehen verschiebt. Tippen auf eine freie Stelle der Wand setzt ein neues Fenster, im Giebel ein Motiv.'
+  : 'Klicken wählt aus, Ziehen verschiebt, Pfeiltasten schieben fein. Ein Klick auf eine freie Stelle der Wand setzt ein neues Fenster, im Giebel ein Motiv.';
+$('#ed').addEventListener('input', e => {
+  const key = { eF: 0, eB: 1, eH: 2 }[e.target.id]; if (key === undefined || !sel) return;
+  let v = e.target.value; if (key) { if (v === '' || !isFinite(+v)) return; v = +v; }
+  push();
+  if (sel.door) { const k = ['tForm', 'tB', 'tH'][key]; P[k] = v; $('#f-' + k).value = v; }
+  else { freeWall(sel.w); P.frei[sel.w][sel.k][['f', 'b', 'h'][key]] = v; }
+  changed();
+});
+$('#eDel').addEventListener('click', del);
+
+/* Vorschau: ein Finger dreht (im Bearbeiten-Modus auf einer Oeffnung: verschiebt), zwei Finger zoomen */
 const ptr = new Map();
-cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId, [e.clientX, e.clientY]); });
+cv.addEventListener('pointerdown', e => {
+  cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId, [e.clientX, e.clientY]);
+  if (ptr.size !== 1) { if (gest && gest.mv) schedule(); gest = null; return; }
+  gest = { x0: e.clientX, y0: e.clientY, moved: !edit, pk: edit ? pick(e.clientX, e.clientY) : null, mv: null };
+  if (gest.pk && gest.pk.hit) { sel = gest.pk.hit.door ? { door: true } : { w: gest.pk.w, k: gest.pk.hit.k }; refresh(); }
+});
 cv.addEventListener('pointermove', e => {
-  if (!ptr.has(e.pointerId)) return;
+  if (!ptr.has(e.pointerId)) { if (edit && e.pointerType === 'mouse') hover(e); return; }
   const old = ptr.get(e.pointerId);
-  if (ptr.size === 1) { cam.yaw -= (e.clientX - old[0]) * 0.01; cam.pitch = Math.max(-0.25, Math.min(1.5, cam.pitch + (e.clientY - old[1]) * 0.01)); }
-  else if (ptr.size === 2) {
+  if (ptr.size === 1 && gest) {
+    if (!gest.moved && Math.hypot(e.clientX - gest.x0, e.clientY - gest.y0) > 6) { gest.moved = true; if (gest.pk && gest.pk.hit) startMove(); }
+    if (gest.mv) moveTo(e.clientX, e.clientY);
+    else if (gest.moved) { cam.yaw -= (e.clientX - old[0]) * 0.01; cam.pitch = Math.max(-0.25, Math.min(1.5, cam.pitch + (e.clientY - old[1]) * 0.01)); }
+  } else if (ptr.size === 2) {
     const [a, b] = [...ptr.values()], d0 = Math.hypot(a[0] - b[0], a[1] - b[1]);
     ptr.set(e.pointerId, [e.clientX, e.clientY]);
     const [a2, b2] = [...ptr.values()], d1 = Math.hypot(a2[0] - b2[0], a2[1] - b2[1]);
@@ -373,10 +561,20 @@ cv.addEventListener('pointermove', e => {
   }
   ptr.set(e.pointerId, [e.clientX, e.clientY]); draw();
 });
-const up = e => ptr.delete(e.pointerId);
-cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+cv.addEventListener('pointerup', e => {
+  if (ptr.size === 1 && gest && !gest.moved && edit) tap(gest.pk);
+  if (gest && gest.mv) schedule();
+  ptr.delete(e.pointerId); if (!ptr.size) gest = null;
+});
+cv.addEventListener('pointercancel', e => { if (gest && gest.mv) schedule(); ptr.delete(e.pointerId); if (!ptr.size) gest = null; });
 cv.addEventListener('wheel', e => { e.preventDefault(); cam.zoom = Math.max(0.2, Math.min(4, cam.zoom * Math.exp(e.deltaY * 0.001))); draw(); }, { passive: false });
 cv.addEventListener('keydown', e => {
+  if (edit && sel) {
+    const st = e.shiftKey ? 2 : 0.5, m = { ArrowLeft: [-st, 0], ArrowRight: [st, 0], ArrowUp: [0, st], ArrowDown: [0, -st] }[e.key];
+    if (m) { e.preventDefault(); nudge(m[0], m[1]); return; }
+    if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); del(); return; }
+    if (e.key === 'Escape') { sel = null; refresh(); return; }
+  }
   const k = { ArrowLeft: [0.12, 0], ArrowRight: [-0.12, 0], ArrowUp: [0, 0.1], ArrowDown: [0, -0.1] }[e.key];
   if (k) { cam.yaw += k[0]; cam.pitch = Math.max(-0.25, Math.min(1.5, cam.pitch + k[1])); }
   else if (e.key === '+' || e.key === '=') cam.zoom = Math.max(0.2, cam.zoom / 1.15);
@@ -391,6 +589,7 @@ setThm(document.documentElement.dataset.theme);
 thm.addEventListener('click', () => { const t = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'; setThm(t); try { localStorage.setItem('lichthaus.theme', t); } catch (e) { } });
 const ro = new ResizeObserver(draw); ro.observe($('#view'));
 
+setForms(FORMS);
 renderForm();
 schedule(true);
 }

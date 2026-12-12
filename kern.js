@@ -61,6 +61,7 @@ const PRESETS = {
     dfN: 3, dfB: 8, dfH: 12, dfKreuz: false, dfLage: 40 }
 };
 
+const FORMEN = ['rect', 'bogen', 'spitz', 'rund', 'herz', 'stern'];
 function num(v, d, lo, hi) { v = +v; if (!isFinite(v)) v = d; return Math.min(hi, Math.max(lo, v)); }
 const LIM = {
   W: [20, 250], D: [20, 250], H: [10, 240], neig: [10, 80], neig2: [5, 60], knick: [1, 200],
@@ -86,6 +87,19 @@ function normalize(Pin) {
     gab[w] = Math.round(num(P.gab && P.gab[w], 0, 0, 6));
   }
   P.win = win; P.gab = gab;
+  // frei belegte Waende: Liste von Oeffnungen {t: 'f' Fenster | 'g' Giebelmotiv, u, v, f?, b?, h?}, sonst null = Tabelle
+  const frei = {};
+  for (const w of WALLS) {
+    const a = P.frei && P.frei[w];
+    frei[w] = Array.isArray(a) ? a.filter(o => o && isFinite(+o.u) && isFinite(+o.v)).slice(0, 60).map(o => {
+      const r = { t: o.t === 'g' ? 'g' : 'f', u: num(o.u, 0, -50, 300), v: num(o.v, 0, -50, 600) };
+      if (FORMEN.includes(o.f)) r.f = o.f;
+      if (o.b != null && isFinite(+o.b)) r.b = num(o.b, 10, 2, 200);
+      if (o.h != null && isFinite(+o.h)) r.h = num(o.h, 10, 2, 200);
+      return r;
+    }) : null;
+  }
+  P.frei = frei;
   P.stuetze = !!P.stuetze; P.gKreuz = !!P.gKreuz; P.dfKreuz = !!P.dfKreuz; P.kHohl = !!P.kHohl; P.loch = !!P.loch;
   return P;
 }
@@ -211,6 +225,11 @@ function doorLoop(kind, w, h, uc) {
   }
   if (kind === 'spitz') { h = Math.max(h, R + 1); return [[l, 0], [r, 0], [r, h - R], [uc, h], [l, h - R]]; }
   return [[l, 0], [r, 0], [r, h], [l, h]];
+}
+/* Form einer frei gesetzten Oeffnung: eigene Werte, sonst die allgemeinen fuer Fenster oder Giebelmotiv */
+function itemForm(P, it) {
+  const g = it.t === 'g', k = g && P.gKreuz ? 1 : 0;
+  return { f: it.f || (g ? P.gForm : P.fForm), b: it.b || (g ? P.gB : P.fB), h: it.h || (g ? P.gH : P.fH), sv: g ? k : P.sV, sh: g ? k : P.sH };
 }
 /* n Oeffnungen der Breite w auf Abschnitte verteilen, gleiche Luecken dazwischen und an den Enden */
 function spread(n, ivs, w) {
@@ -397,8 +416,29 @@ function earLinked(ear, T, pass) {
     }
   }
 }
-/* outer: Liste {x,y,p}; holes: Listen davon. Ergebnis: Dreiecke als [o,o,o], gegen den Uhrzeigersinn in (x,y) */
+/* outer: Liste {x,y,p}; holes: Listen davon. Ergebnis: Dreiecke als [o,o,o], gegen den Uhrzeigersinn in (x,y).
+   Liegen Lochkanten genau auf einer Linie (Sprossen in schraegen Fenstern), koennen sich Bruecken ueberlappen. Dann passt die
+   Flaeche nicht, und es wird in gedrehten Koordinaten neu trianguliert. */
 function triangulate(outer, holes) {
+  holes = holes || [];
+  const A = L => Math.abs(area2(L.map(o => [o.x, o.y])));
+  const want = A(outer) - holes.reduce((s, h) => s + A(h), 0);
+  const got = T => T.reduce((s, t) => s + Math.abs((t[1].x - t[0].x) * (t[2].y - t[0].y) - (t[2].x - t[0].x) * (t[1].y - t[0].y)) / 2, 0);
+  let best = null, bd = Infinity;
+  for (const a of [0, 90, 180, 270, 33, 147]) {
+    let T;
+    if (!a) T = tri0(outer, holes);
+    else {
+      const c = Math.cos(a * RAD), s = Math.sin(a * RAD), rot = o => ({ x: o.x * c - o.y * s, y: o.x * s + o.y * c, src: o });
+      T = tri0(outer.map(rot), holes.map(h => h.map(rot))).map(t => t.map(q => q.src));
+    }
+    const d = Math.abs(got(T) - want);
+    if (d <= 1e-7 * Math.max(1, want)) return T;
+    if (d < bd) { bd = d; best = T; }
+  }
+  return best;
+}
+function tri0(outer, holes) {
   let o = ring(outer, true);
   if (!o || o.next === o.prev) return [];
   if (holes && holes.length) {
@@ -652,10 +692,12 @@ function generate(Pin) {
   const put = (tag, g, what) => { if (fits(tag, g)) { G(tag).push(g); return true; } note(what); return false; };
 
   // Tuer
+  let door = null;
   if (WALLS.includes(P.tuer)) {
     const S = OF[P.tuer].F.S;
     const g = { kind: 'door', outline: doorLoop(P.tForm, P.tB, P.tH, S / 2 + P.tVers) };
-    put(P.tuer, g, WNAME[P.tuer] + ': Tür passt nicht');
+    const ok = put(P.tuer, g, WNAME[P.tuer] + ': Tür passt nicht');
+    door = { tag: P.tuer, u: S / 2 + P.tVers, ok, outline: g.outline };
   }
   // Kamin
   let chim = null;
@@ -700,9 +742,18 @@ function generate(Pin) {
     }
   }
   // Wandfenster je Etage
-  const fh = H / P.etagen;
+  const fh = H / P.etagen, lay = {};
   for (const w of WALLS) {
-    const o = OF[w], S = o.F.S;
+    const o = OF[w], S = o.F.S, Lw = lay[w] = [];
+    if (P.frei[w]) {
+      P.frei[w].forEach((it, k) => {
+        const r = itemForm(P, it);
+        const g = makeWin(r.f, r.b, r.f === 'rund' ? r.b : r.h, r.sv, r.sh, P.steg, it.u, it.v);
+        const ok = put(w, g, WNAME[w] + ': ' + (it.t === 'g' ? 'Motiv' : 'Fenster') + ' passt nicht');
+        Lw.push({ k, t: it.t, u: it.u, v: it.v, f: r.f, b: r.b, h: r.h, ok, outline: g.outline });
+      });
+      continue;
+    }
     const doors = G(w).filter(g => g.kind === 'door');
     for (let e = 0; e < P.etagen; e++) {
       const n = P.win[w][e]; if (!n) continue;
@@ -713,7 +764,11 @@ function generate(Pin) {
         let top = 0; for (const p of d.outline) top = Math.max(top, p[1]);
         if (top + P.abst > vc - wh / 2) ivs = minus(ivs, d.outline[0][0] - P.abst, d.outline[1][0] + P.abst);
       }
-      for (const uc of spread(n, ivs, P.fB)) put(w, makeWin(P.fForm, P.fB, P.fH, P.sV, P.sH, P.steg, uc, vc), WNAME[w] + ' ' + (e ? e + '. OG' : 'EG') + ': Fenster passt nicht');
+      for (const uc of spread(n, ivs, P.fB)) {
+        const g = makeWin(P.fForm, P.fB, P.fH, P.sV, P.sH, P.steg, uc, vc);
+        if (put(w, g, WNAME[w] + ' ' + (e ? e + '. OG' : 'EG') + ': Fenster passt nicht'))
+          Lw.push({ k: Lw.length, t: 'f', u: uc, v: vc, f: P.fForm, b: P.fB, h: P.fH, ok: true, outline: g.outline });
+      }
     }
     // Giebel
     const g = P.gab[w];
@@ -723,7 +778,11 @@ function generate(Pin) {
       const vg = H + (vmax - H) * P.gLage / 100, sp = spanAt(o.uv, vg);
       if (!sp) continue;
       const nv = P.gKreuz ? 1 : 0;
-      for (const uc of spread(g, [[sp[0] + t + m, sp[1] - t - m]], P.gB)) put(w, makeWin(P.gForm, P.gB, P.gForm === 'rund' ? P.gB : P.gH, nv, nv, P.steg, uc, vg), WNAME[w] + ': Giebelmotiv passt nicht');
+      for (const uc of spread(g, [[sp[0] + t + m, sp[1] - t - m]], P.gB)) {
+        const q = makeWin(P.gForm, P.gB, P.gForm === 'rund' ? P.gB : P.gH, nv, nv, P.steg, uc, vg);
+        if (put(w, q, WNAME[w] + ': Giebelmotiv passt nicht'))
+          Lw.push({ k: Lw.length, t: 'g', u: uc, v: vg, f: P.gForm, b: P.gB, h: P.gH, ok: true, outline: q.outline });
+      }
     }
   }
   // Lochreihe unten
@@ -866,7 +925,8 @@ function generate(Pin) {
     hint.push('Herz: Die Spitze oben zwischen den Bögen beginnt frei in der Luft, Bambu Studio meldet das als schwebend. Mit Sprossenkreuz bekommt das Herz einen Mittelsteg und druckt sauber');
   if (br) hint.push(br + (br > 1 ? ' Oberkanten' : ' Oberkante') + ' über 12 mm frei überbrückt: druckt meist sauber, Rundbogen oder Spitz vermeiden es');
   return {
-    P, pos: new Float64Array(pos), idx: new Uint32Array(idx), cls: new Uint8Array(M.cls), warn, hint,
+    P, pos: new Float64Array(pos), idx: new Uint32Array(idx), cls: new Uint8Array(M.cls), warn, hint, door,
+    walls: Object.fromEntries(WALLS.map(w => { const F = OF[w].F; return [w, { O: F.O, eu: F.eu, ev: F.ev, n: F.n, S: F.S, uv: OF[w].uv, free: !!P.frei[w], items: lay[w] }]; })),
     info: { hoehe: zmax, innen, vol: V, vSoll, tris: idx.length / 3, offen: ck.open, doppelt: ck.bad, fehl: M.fail,
       dicht: ck.open === 0 && ck.bad === 0 && M.fail === 0, oeffnungen: Object.values(groups).reduce((s, a) => s + a.length, 0) }
   };
@@ -889,6 +949,6 @@ function stl(r) {
   return buf;
 }
 
-const API = { DEF, PRESETS, WALLS, WNAME, normalize, generate, stl, triangulate };
+const API = { DEF, PRESETS, WALLS, WNAME, FORMEN, normalize, generate, stl, triangulate, pip, dpoly };
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.Lichthaus = API;
 })(typeof self !== 'undefined' ? self : this);
