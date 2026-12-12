@@ -24,17 +24,25 @@ function newell(P) {
 /* ---------- Voreinstellungen ---------- */
 const WALLS = ['front', 'back', 'left', 'right'];
 const WNAME = { front: 'Vorn', back: 'Hinten', left: 'Links', right: 'Rechts' };
+const FACES = WALLS.concat(['R0', 'R1', 'R2', 'R3']);
 const DEF = {
   W: 46, D: 46, H: 78, wand: 1.6, etagen: 3,
   dach: 'sattel', neig: 64, first: 'y', neig2: 30, knick: 14, stuetze: true,
   fForm: 'rect', fB: 22, fH: 14, sV: 2, sH: 0, steg: 2.4, fLage: 50,
+  f2Form: 'bogen', f2B: 12, f2H: 18, s2V: 1, s2H: 1, fTyp: ['a'],
   win: { front: [0, 1, 1], back: [1, 1, 1], left: [1, 1, 1], right: [1, 1, 1] },
   gab: { front: 1, back: 1, left: 0, right: 0 },
-  gForm: 'rund', gB: 10, gH: 10, gLage: 35, gKreuz: false,
+  gForm: 'rund', gB: 10, gH: 10, gLage: 35, gKreuz: false, gsV: 0, gsH: 0,
   tuer: 'front', tForm: 'rect', tB: 14, tH: 26, tVers: 0,
   dfN: 0, dfB: 10, dfH: 12, dfKreuz: true, dfLage: 45,
-  kamin: 'kein', kSeite: 0, kU: 70, kV: 65, kGr: 8, kH: 12, kHohl: true, kWand: 1.2,
+  kamin: 'kein', kSeite: 0, kU: 70, kV: 65, kGr: 8, kH: 12, kHohl: true, kWand: 1.2, kHut: 'flach', kSpH: 8,
   loch: false, lD: 2.5, lA: 5, lH: 5,
+  boden: false, bodenS: 1.6, tlD: 39, tlX: 0, tlY: 0, tlZeig: true,
+  fw: 'aus', fwE: [false, true, true], fwG: true, fwB: 2, fwA: 12, fwS: true,
+  zg: 'aus', zgE: [true, false, false], zgL: 6, zgH: 2.4, zgF: 0.8,
+  dz: 'aus', dzArt: 'ziegel', dzB: 5, dzH: 4, dzF: 0.8,
+  br: 'aus', brT: ['h', 'h', 'h'], brG: 'vs', brB: 4, brL: 16, brF: 0.4, sturz: 'aus', kasten: 'aus', treppe: false, rinne: false, rohr: true, rohrU: 3, rT: 1,
+  eR0: 2, eR1: 2, eR2: 2, eR3: 2, dR: 2,
   rand: 2, abst: 1.6
 };
 const PRESETS = {
@@ -58,18 +66,33 @@ const PRESETS = {
   'Mansarde': { W: 58, D: 48, H: 36, etagen: 2, dach: 'mansard', neig: 72, neig2: 40, knick: 22, first: 'x',
     fForm: 'rect', fB: 8, fH: 12, sV: 0, win: { front: [2, 3], back: [3, 3], left: [1, 1], right: [1, 1] },
     gab: { front: 0, back: 0, left: 0, right: 0 }, tB: 13, tH: 18,
-    dfN: 3, dfB: 8, dfH: 12, dfKreuz: false, dfLage: 40 }
+    dfN: 3, dfB: 8, dfH: 12, dfKreuz: false, dfLage: 40 },
+  'Fachwerkhaus': { W: 72, D: 50, H: 50, etagen: 2, neig: 50, first: 'x', fForm: 'rect', fB: 8, fH: 11, sV: 1, sH: 1,
+    win: { front: [3, 3], back: [2, 2], left: [2, 2], right: [1, 2] }, gab: { front: 0, back: 0, left: 1, right: 1 },
+    gForm: 'rect', gB: 7, gH: 9, gLage: 40, tB: 12, tH: 21,
+    kamin: 'eckig', kSeite: 0, kU: 20, kV: 75, kGr: 7, kH: 10, kHohl: true,
+    fw: 'aussen', fwE: [true, true], fwG: true, fwB: 1.6, fwA: 10, rT: 0.8 },
+  'Holzhaus': { W: 70, D: 52, H: 40, etagen: 1, neig: 42, first: 'x', fForm: 'rect', fB: 9, fH: 11, sV: 1, sH: 1,
+    win: { front: [2], back: [2], left: [1], right: [1] }, gab: { front: 0, back: 0, left: 1, right: 1 },
+    gForm: 'rect', gB: 6, gH: 8, gLage: 40, tB: 13, tH: 22, eR0: 0, eR1: 0, eR2: 0, eR3: 0, dR: 1.5,
+    kamin: 'eckig', kSeite: 1, kU: 75, kV: 70, kGr: 7, kH: 9, kHohl: false,
+    br: 'aussen', brT: ['h'], brG: 'vs', brB: 3.5, brL: 22, brF: 0.4, dz: 'aussen', dzArt: 'schindel', dzB: 5, dzH: 4,
+    rinne: true, rohr: true, rohrU: 0, rT: 0.8 }
 };
 
 const FORMEN = ['rect', 'bogen', 'spitz', 'rund', 'herz', 'stern'];
 function num(v, d, lo, hi) { v = +v; if (!isFinite(v)) v = d; return Math.min(hi, Math.max(lo, v)); }
 const LIM = {
   W: [20, 250], D: [20, 250], H: [10, 240], neig: [10, 80], neig2: [5, 60], knick: [1, 200],
-  fB: [2, 200], fH: [2, 200], sV: [0, 8], sH: [0, 8], steg: [0.8, 10], fLage: [10, 90],
+  fB: [2, 200], fH: [2, 200], sV: [0, 8], sH: [0, 8], f2B: [2, 200], f2H: [2, 200], s2V: [0, 8], s2H: [0, 8], steg: [0.8, 10], fLage: [10, 90],
   gB: [2, 200], gH: [2, 200], gLage: [5, 95], tB: [4, 200], tH: [4, 230], tVers: [-200, 200],
   dfN: [0, 8], dfB: [2, 100], dfH: [2, 100], dfLage: [5, 95],
   kU: [0, 100], kV: [0, 100], kGr: [3, 60], kH: [1, 100], kWand: [0.8, 5],
-  lD: [1, 10], lA: [2, 30], lH: [1, 50], rand: [0.8, 10], abst: [0.8, 10]
+  lD: [1, 10], lA: [2, 30], lH: [1, 50], rand: [0.8, 10], abst: [0.8, 10],
+  eR0: [0, 60], eR1: [0, 60], eR2: [0, 60], eR3: [0, 60], dR: [0, 30],
+  kSpH: [1, 60], bodenS: [0.8, 4], tlD: [10, 80], tlX: [-150, 150], tlY: [-150, 150], fwB: [0.8, 6], rT: [0.4, 3], gsV: [0, 6], gsH: [0, 6],
+  fwA: [5, 40], zgL: [2.5, 20], zgH: [1, 8], zgF: [0.4, 2], dzB: [1.5, 20], dzH: [1, 15], dzF: [0.4, 3], rohrU: [0, 100],
+  brB: [1.5, 15], brL: [4, 80], brF: [0.2, 2]
 };
 function normalize(Pin) {
   const P = JSON.parse(JSON.stringify(Object.assign({}, DEF, Pin || {})));
@@ -87,12 +110,16 @@ function normalize(Pin) {
     gab[w] = Math.round(num(P.gab && P.gab[w], 0, 0, 6));
   }
   P.win = win; P.gab = gab;
+  if (!FORMEN.includes(P.f2Form)) P.f2Form = 'bogen';
+  const ft = Array.isArray(P.fTyp) ? P.fTyp : [];
+  P.fTyp = Array.from({ length: P.etagen }, (_, i) => (i < ft.length ? ft[i] : ft[ft.length - 1]) === 'b' ? 'b' : 'a');
   // frei belegte Waende: Liste von Oeffnungen {t: 'f' Fenster | 'g' Giebelmotiv, u, v, f?, b?, h?}, sonst null = Tabelle
   const frei = {};
-  for (const w of WALLS) {
+  for (const w of FACES) {
     const a = P.frei && P.frei[w];
     frei[w] = Array.isArray(a) ? a.filter(o => o && isFinite(+o.u) && isFinite(+o.v)).slice(0, 60).map(o => {
-      const r = { t: o.t === 'g' ? 'g' : 'f', u: num(o.u, 0, -50, 300), v: num(o.v, 0, -50, 600) };
+      const r = { t: w[0] === 'R' ? 'd' : o.t === 'g' ? 'g' : 'f', u: num(o.u, 0, -50, 300), v: num(o.v, 0, -50, 600) };
+      if (r.t === 'f' && o.ty === 'b') r.ty = 'b';
       if (FORMEN.includes(o.f)) r.f = o.f;
       if (o.b != null && isFinite(+o.b)) r.b = num(o.b, 10, 2, 200);
       if (o.h != null && isFinite(+o.h)) r.h = num(o.h, 10, 2, 200);
@@ -100,7 +127,21 @@ function normalize(Pin) {
     }) : null;
   }
   P.frei = frei;
-  P.stuetze = !!P.stuetze; P.gKreuz = !!P.gKreuz; P.dfKreuz = !!P.dfKreuz; P.kHohl = !!P.kHohl; P.loch = !!P.loch;
+  // frueher gab es nur ein Sprossenkreuz im Giebelmotiv
+  if (P.gKreuz && !P.gsV && !P.gsH) { P.gsV = 1; P.gsH = P.gForm === 'herz' ? 0 : 1; }
+  P.gKreuz = false;
+  P.stuetze = !!P.stuetze; P.dfKreuz = !!P.dfKreuz; P.kHohl = !!P.kHohl; P.loch = !!P.loch;
+  P.boden = !!P.boden; P.tlZeig = !!P.tlZeig; P.fwG = !!P.fwG; P.fwS = !!P.fwS; P.treppe = !!P.treppe; P.rinne = !!P.rinne; P.rohr = !!P.rohr;
+  if (P.kHut !== 'spitz') P.kHut = 'flach';
+  if (!['ziegel', 'schindel', 'rilleH', 'rilleV'].includes(P.dzArt)) P.dzArt = 'ziegel';
+  const BRT = ['aus', 'h', 'v', 'vs'];
+  if (!BRT.includes(P.brG)) P.brG = 'aus';
+  { const a = Array.isArray(P.brT) ? P.brT : []; P.brT = Array.from({ length: P.etagen }, (_, i) => { const x = i < a.length ? a[i] : a[a.length - 1]; return BRT.includes(x) ? x : 'aus'; }); }
+  for (const k of ['fw', 'zg', 'dz', 'br', 'sturz', 'kasten']) if (!['aus', 'aussen', 'innen'].includes(P[k])) P[k] = 'aus';
+  for (const k of ['fwE', 'zgE']) {
+    const fe = Array.isArray(P[k]) ? P[k] : [];
+    P[k] = Array.from({ length: P.etagen }, (_, i) => !!(i < fe.length ? fe[i] : fe.length && fe[fe.length - 1]));
+  }
   return P;
 }
 
@@ -192,6 +233,45 @@ function clean(L) {
   while (R.length > 2 && Math.hypot(R[0][0] - R[R.length - 1][0], R[0][1] - R[R.length - 1][1]) <= 0.02) R.pop();
   return R;
 }
+/* Schnitt einer beliebigen einfachen Form mit einer Halbebene an einer Achse; nicht konvexe Formen koennen
+   dabei in mehrere Stuecke zerfallen (Herz, Stern), jedes Stueck wird eine eigene Scheibe */
+function clipAx(L, ax, val, keepLess) {
+  const f = p => (keepLess ? p[ax] - val : val - p[ax]), n = L.length, A = [], X = [];
+  let any = false, all = true;
+  for (const p of L) { if (f(p) <= 0) any = true; else all = false; }
+  if (all) return [L]; if (!any) return [];
+  for (let i = 0; i < n; i++) {
+    const a = L[i], b = L[(i + 1) % n], fa = f(a), fb = f(b);
+    if (fa <= 0) A.push({ p: a });
+    if ((fa <= 0) !== (fb <= 0)) { const t = fa / (fa - fb), q = { p: [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], x: fa <= 0 ? 'out' : 'in' }; A.push(q); X.push(q); }
+  }
+  X.sort((p, q) => p.p[1 - ax] - q.p[1 - ax]); X.forEach((q, k) => { q.k = k; });
+  const out = [], seen = new Set();
+  for (let s0 = 0; s0 < A.length; s0++) {
+    if (A[s0].x !== 'in' || seen.has(A[s0])) continue;
+    const loop = []; let i = s0, guard = 0;
+    while (guard++ < 4 * A.length) {
+      const q = A[i]; if (seen.has(q)) break; seen.add(q); loop.push(q.p);
+      if (q.x === 'out') { const pr = X[q.k ^ 1]; i = A.indexOf(pr); } else i = (i + 1) % A.length;
+    }
+    if (loop.length >= 3) out.push(loop);
+  }
+  return out;
+}
+function panesNC(L, nv, nh, b) {
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (const p of L) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+  const out = [];
+  for (let i = 0; i <= nv; i++) for (let j = 0; j <= nh; j++) {
+    const a0 = i ? x0 + (x1 - x0) * i / (nv + 1) + b / 2 : x0 - 1, a1 = i < nv ? x0 + (x1 - x0) * (i + 1) / (nv + 1) - b / 2 : x1 + 1;
+    const c0 = j ? y0 + (y1 - y0) * j / (nh + 1) + b / 2 : y0 - 1, c1 = j < nh ? y0 + (y1 - y0) * (j + 1) / (nh + 1) - b / 2 : y1 + 1;
+    if (a1 - a0 < 0.8 || c1 - c0 < 0.8) continue;
+    let parts = [L];
+    for (const [ax, v, lt] of [[0, a0, false], [0, a1, true], [1, c0, false], [1, c1, true]]) parts = parts.flatMap(Q => clipAx(Q, ax, v, lt));
+    for (let Q of parts) { Q = clean(Q); if (Q.length >= 3 && area2(Q) > 0.6) out.push(Q); }
+  }
+  return out;
+}
 /* Sprossen: konvexe Form in Scheiben teilen */
 function panes(L, nv, nh, b) {
   if (!(nv > 0 || nh > 0)) return [L];
@@ -210,11 +290,10 @@ function panes(L, nv, nh, b) {
 }
 function makeWin(kind, w, h, nv, nh, b, uc, vc) {
   const L = shape(kind, w, h), conv = kind !== 'herz' && kind !== 'stern';
-  let ps = conv ? panes(L, nv, nh, b) : [L];
-  // Herz mit Mittelsteg: der Steg traegt die Spitze zwischen den Boegen, sonst beginnt sie frei in der Luft
-  if (kind === 'herz' && nv > 0) ps = [clean(clipHalf(L, p => p[0] + b / 2)), clean(clipHalf(L, p => b / 2 - p[0]))].filter(Q => Q.length >= 3 && area2(Q) > 0.6);
+  // Herz mit Mittelsteg (ungerade Zahl senkrechter Sprossen): der Steg traegt die Spitze zwischen den Boegen
+  const ps = conv ? panes(L, nv, nh, b) : panesNC(L, nv, nh, b);
   const mv = p => [p[0] + uc, p[1] + vc];
-  return { kind: 'win', form: kind, steg: kind === 'herz' && nv > 0, outline: L.map(mv), panes: ps.map(Q => Q.map(mv)) };
+  return { kind: 'win', form: kind, steg: kind === 'herz' && nv % 2 === 1, outline: L.map(mv), panes: ps.map(Q => Q.map(mv)) };
 }
 function doorLoop(kind, w, h, uc) {
   const l = uc - w / 2, r = uc + w / 2, R = w / 2;
@@ -228,8 +307,13 @@ function doorLoop(kind, w, h, uc) {
 }
 /* Form einer frei gesetzten Oeffnung: eigene Werte, sonst die allgemeinen fuer Fenster oder Giebelmotiv */
 function itemForm(P, it) {
-  const g = it.t === 'g', k = g && P.gKreuz ? 1 : 0;
-  return { f: it.f || (g ? P.gForm : P.fForm), b: it.b || (g ? P.gB : P.fB), h: it.h || (g ? P.gH : P.fH), sv: g ? k : P.sV, sh: g ? k : P.sH };
+  if (it.t === 'd') { const k = P.dfKreuz ? 1 : 0; return { f: it.f || 'rect', b: it.b || P.dfB, h: it.h || P.dfH, sv: k, sh: k }; }
+  if (it.t === 'g') return { f: it.f || P.gForm, b: it.b || P.gB, h: it.h || P.gH, sv: P.gsV, sh: P.gsH };
+  const B = typBase(P, it.ty);
+  return { f: it.f || B.f, b: it.b || B.b, h: it.h || B.h, sv: B.sv, sh: B.sh };
+}
+function typBase(P, ty) {
+  return ty === 'b' ? { f: P.f2Form, b: P.f2B, h: P.f2H, sv: P.s2V, sh: P.s2H } : { f: P.fForm, b: P.fB, h: P.fH, sv: P.sV, sh: P.sH };
 }
 /* n Oeffnungen der Breite w auf Abschnitte verteilen, gleiche Luecken dazwischen und an den Enden */
 function spread(n, ivs, w) {
@@ -519,7 +603,7 @@ function clip(faces, pl) {
     const ang = p => { const d = sub(p, c); return Math.atan2(dot(d, e2), dot(d, e1)); };
     U.sort((p, q) => ang(p) - ang(q));
     const nw = newell(U);
-    if (Math.hypot(nw[0], nw[1], nw[2]) > 1e-6) out.push({ tag: pl.tag, n: pl.n, role: pl.role, side: pl.side, pts: U });
+    if (Math.hypot(nw[0], nw[1], nw[2]) > 1e-6) out.push({ tag: pl.tag, n: pl.n, role: pl.role, side: pl.side, corner: !!pl.corner, pts: U });
   }
   return out;
 }
@@ -538,10 +622,69 @@ function canon(faces) {
   }
   return out;
 }
-function body(x0, x1, y0, y1, Z, planes) {
-  let F = boxFaces(x0, x1, y0, y1, 0, Z);
+/* Grundriss gegen den Uhrzeigersinn (von oben): Ecke 0 vorn links, 1 vorn rechts, 2 hinten rechts, 3 hinten links.
+   Ecke k mit Radius r[k] wird ein Bogen aus n[k] Stuecken; die Kante von Ecke k zu k+1 ist die Wand WALLS2[k]. */
+const WALLS2 = ['front', 'right', 'back', 'left'];
+function footprint(x0, x1, y0, y1, r, n) {
+  const C = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], dir = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+  const pts = [], tags = [], arcs = [];
+  for (let k = 0; k < 4; k++) {
+    const c = C[k], di = dir[(k + 3) % 4], dout = dir[k], rk = r[k];
+    if (!(rk > 0)) { arcs.push([c]); pts.push(c); tags.push(WALLS2[k]); continue; }
+    // Anfang und Ende des Bogens exakt auf den Waenden, damit die Ecken genau zusammenpassen
+    const S = [c[0] - di[0] * rk, c[1] - di[1] * rk], E = [c[0] + dout[0] * rk, c[1] + dout[1] * rk];
+    const m = [S[0] + dout[0] * rk, S[1] + dout[1] * rk], a0 = Math.atan2(S[1] - m[1], S[0] - m[0]), A = [S];
+    for (let j = 1; j < n[k]; j++) { const a = a0 + Math.PI / 2 * j / n[k]; A.push([m[0] + rk * Math.cos(a), m[1] + rk * Math.sin(a)]); }
+    A.push(E); arcs.push(A);
+    A.forEach((q, j) => { pts.push(q); tags.push(j < A.length - 1 ? 'E' + k + '_' + j : WALLS2[k]); });
+  }
+  return { pts, tags, arcs };
+}
+function prismFaces(fp, z0, z1) {
+  const F = [], L = fp.pts, n = L.length;
+  for (let i = 0; i < n; i++) {
+    const a = L[i], b = L[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    F.push({ tag: fp.tags[i], corner: fp.tags[i][0] === 'E', n: [(b[1] - a[1]) / l, -(b[0] - a[0]) / l, 0], pts: [[a[0], a[1], z0], [b[0], b[1], z0], [b[0], b[1], z1], [a[0], a[1], z1]] });
+  }
+  F.push({ tag: 'bottom', n: [0, 0, -1], pts: L.map(p => [p[0], p[1], z0]).reverse() });
+  F.push({ tag: 'top', n: [0, 0, 1], pts: L.map(p => [p[0], p[1], z1]) });
+  return F;
+}
+function body(fp, Z, planes, z0) {
+  let F = prismFaces(fp, z0 || 0, Z);
   for (const pl of planes) F = clip(F, pl);
   return canon(F);
+}
+/* Runde Dachkanten: Traufe, Ortgang, First und Grate bekommen einen Zylinder aus schmalen Ebenen. Der Koerper bleibt
+   konvex. Innen gleiche Achse mit Radius r - t, so bleibt die Wand ueberall gleich dick. */
+function solve3(A, b) {
+  const det = M3 => M3[0][0] * (M3[1][1] * M3[2][2] - M3[1][2] * M3[2][1]) - M3[0][1] * (M3[1][0] * M3[2][2] - M3[1][2] * M3[2][0]) + M3[0][2] * (M3[1][0] * M3[2][1] - M3[1][1] * M3[2][0]);
+  const D = det(A); if (Math.abs(D) < 1e-12) return null;
+  return [0, 1, 2].map(c => det(A.map((r, i) => r.map((x, k) => k === c ? b[i] : x))) / D);
+}
+function edgeAxes(F, r) {
+  const ax = [], isR = f => /^R\d$/.test(f.tag), isW = f => WALLS.includes(f.tag);
+  if (!(r > 0.05)) return ax;
+  for (let i = 0; i < F.length; i++) for (let j = i + 1; j < F.length; j++) {
+    const A = F[i], B = F[j];
+    if (!((isR(A) && (isR(B) || isW(B))) || (isR(B) && isW(A)))) continue;
+    let sh = 0; for (const p of A.pts) if (B.pts.some(q => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < 1e-6)) sh++;
+    if (sh < 2) continue;
+    const phi = Math.acos(Math.max(-1, Math.min(1, dot(A.n, B.n))));
+    if (phi < 0.09) continue;
+    const c = solve3([A.n, B.n, cross(A.n, B.n)], [dot(A.n, A.pts[0]) - r, dot(B.n, B.pts[0]) - r, 0]);
+    if (c) ax.push({ nA: A.n, nB: B.n, phi, c, K: Math.max(2, Math.min(12, Math.ceil(phi * r / 0.6))) });
+  }
+  return ax;
+}
+function edgePlanes(ax, r) {
+  const out = [];
+  if (!(r > 0.05)) return out;
+  for (const a of ax) for (let k = 1; k < a.K; k++) {
+    const s = k / a.K, sp = Math.sin(a.phi), n = norm(add(mul(a.nA, Math.sin((1 - s) * a.phi) / sp), mul(a.nB, Math.sin(s * a.phi) / sp)));
+    out.push({ n, d: dot(n, a.c) + r, tag: 'K' + out.length, corner: true });
+  }
+  return out;
 }
 function polyVol(F) {
   let V = 0;
@@ -570,22 +713,23 @@ const to2 = (F, p) => { const d = sub(p, F.O); return [dot(d, F.eu), dot(d, F.ev
 
 /* ---------- Netz ---------- */
 function Mesh() { this.map = new Map(); this.pos = []; this.idx = []; this.cls = []; this.fail = 0; }
-Mesh.prototype.v = function (p) {
-  const k = p[0] + '|' + p[1] + '|' + p[2];
+Mesh.prototype.v = function (p, ns) {
+  const k = (ns || '') + p[0] + '|' + p[1] + '|' + p[2];
   let i = this.map.get(k);
   if (i === undefined) { i = this.pos.length / 3; this.pos.push(p[0], p[1], p[2]); this.map.set(k, i); }
   return i;
 };
-Mesh.prototype.t = function (a, b, c, cls) {
-  const i = this.v(a), j = this.v(b), k = this.v(c);
+Mesh.prototype.t = function (a, b, c, cls, ns) {
+  const i = this.v(a, ns), j = this.v(b, ns), k = this.v(c, ns);
   if (i === j || j === k || i === k) return;
   this.idx.push(i, j, k); this.cls.push(cls);
 };
-Mesh.prototype.q = function (a, b, c, d, want, cls) {
+Mesh.prototype.q = function (a, b, c, d, want, cls, ns) {
   const n = add(cross(sub(b, a), sub(c, a)), cross(sub(c, a), sub(d, a)));
-  if (dot(n, want) < 0) { this.t(a, c, b, cls); this.t(a, d, c, cls); } else { this.t(a, b, c, cls); this.t(a, c, d, cls); }
+  if (dot(n, want) < 0) { this.t(a, c, b, cls, ns); this.t(a, d, c, cls, ns); } else { this.t(a, b, c, cls, ns); this.t(a, c, d, cls, ns); }
 };
-function addFace(M, outline, holes, want, cls) {
+Mesh.prototype.tw = function (a, b, c, want, cls) { if (dot(cross(sub(b, a), sub(c, a)), want) < 0) this.t(a, c, b, cls); else this.t(a, b, c, cls); };
+function addFace(M, outline, holes, want, cls, ns) {
   const T = triangulate(outline, holes);
   let a2 = 0, s = [0, 0, 0];
   for (const t of T) {
@@ -595,7 +739,7 @@ function addFace(M, outline, holes, want, cls) {
   const want2 = Math.abs(area2(outline.map(o => [o.x, o.y]))) - holes.reduce((S, h) => S + Math.abs(area2(h.map(o => [o.x, o.y]))), 0);
   if (Math.abs(Math.abs(a2 / 2) - want2) > 1e-6 * Math.max(1, want2)) M.fail++;
   const f = dot(s, want) < 0;
-  for (const t of T) if (f) M.t(t[0].p, t[2].p, t[1].p, cls); else M.t(t[0].p, t[1].p, t[2].p, cls);
+  for (const t of T) if (f) M.t(t[0].p, t[2].p, t[1].p, cls, ns); else M.t(t[0].p, t[1].p, t[2].p, cls, ns);
 }
 function tunnel(M, Lo, Li, skip0) {
   const n = Lo.length;
@@ -618,7 +762,7 @@ function check(M) {
 
 /* ---------- Haus erzeugen ---------- */
 function generate(Pin) {
-  const P = normalize(Pin), W = P.W, D = P.D, H = P.H, t = P.wand;
+  const P = normalize(Pin), W = P.W, D = P.D, H = P.H, t = P.wand, bt = P.boden ? P.bodenS : 0;
   const warn = [], miss = new Map();
   const note = (k) => miss.set(k, (miss.get(k) || 0) + 1);
   if (W < 2 * t + 12 || D < 2 * t + 12) throw new Error('Haus zu schmal für diese Wandstärke');
@@ -651,26 +795,41 @@ function generate(Pin) {
     if (c < 4) warn.push('Haus zu niedrig für die Innenstütze: im Slicer Stützen einschalten');
     else sup = az.map((a, k) => plane(-a[0], -a[1], 1, c - smin(a), 'S' + k, 'sup', k));
   }
-  const outer = body(0, W, 0, D, Z, roofO), inner = body(t, W - t, t, D - t, Z, roofI.concat(sup));
+  // runde Ecken: aussen Radius r, innen r - t um denselben Mittelpunkt, so bleibt die Wand gleich dick
+  const rMax = (Math.min(W, D) - 2) / 2, rad = [0, 1, 2, 3].map(k => Math.max(0, Math.min(rMax, P['eR' + k])));
+  const nSeg = rad.map(r => r > 0 ? Math.max(3, Math.min(24, Math.ceil(Math.PI * r / 2 / 0.6))) : 0);
+  const fpO = footprint(0, W, 0, D, rad, nSeg), fpI = footprint(t, W - t, t, D - t, rad.map(r => r - t > 0.05 ? r - t : 0), nSeg);
+  let outer = body(fpO, Z, roofO, 0), inner = body(fpI, Z, roofI.concat(sup), bt);
+  if (P.dR > 0.05 && P.dach !== 'flach') {
+    const ax = edgeAxes(outer, P.dR);
+    outer = body(fpO, Z, roofO.concat(edgePlanes(ax, P.dR)), 0);
+    if (P.dR - t > 0.05) inner = body(fpI, Z, roofI.concat(sup, edgePlanes(ax, P.dR - t)), bt);
+  }
   if (outer.some(f => f.tag === 'top') || inner.some(f => f.tag === 'top')) throw new Error('Dach schließt nicht');
 
   /* Flaechen mit Rahmen */
   const OF = {}, IF = {};
   for (const f of outer) {
-    if (f.tag === 'bottom') continue;
+    if (f.tag === 'bottom' && !bt) continue;
     const F = WALLS.includes(f.tag) ? wallFrame(f.tag, W, D) : planeFrame(f.n, f.pts);
     OF[f.tag] = { f, F, objs: f.pts.map(p => { const q = to2(F, p); return { x: q[0], y: q[1], p }; }) };
     OF[f.tag].uv = OF[f.tag].objs.map(o => [o.x, o.y]);
   }
   for (const f of inner) {
-    if (f.tag === 'bottom') continue;
+    if (f.tag === 'bottom' && !bt) continue;
     const F = OF[f.tag] ? OF[f.tag].F : planeFrame(f.n, f.pts);
     IF[f.tag] = { f, F, objs: f.pts.map(p => { const q = to2(F, p); return { x: q[0], y: q[1], p }; }) };
     IF[f.tag].uv = IF[f.tag].objs.map(o => [o.x, o.y]);
   }
 
+  // nutzbare Breite je Wand: zwischen den Rundungen, aussen wie innen
+  const ext = {};
+  for (const w of WALLS) {
+    const a = OF[w].uv.map(p => p[0]), b = IF[w] ? IF[w].uv.map(p => p[0]) : a;
+    ext[w] = [Math.max(Math.min(...a), Math.min(...b)), Math.min(Math.max(...a), Math.max(...b))];
+  }
   /* Oeffnungen planen */
-  const groups = {};
+  const groups = {}, lay = {};
   const G = tag => groups[tag] || (groups[tag] = []);
   const m = P.rand;
   const fits = (tag, g) => {
@@ -678,13 +837,14 @@ function generate(Pin) {
     if (!o || (!i && g.kind !== 'chim')) return false;
     if (g.kind === 'door') {
       const xl = g.outline[0][0], xr = g.outline[1][0];
-      if (xl < t + m || xr > o.F.S - t - m) return false;
+      if (xl < ext[tag][0] + m || xr > ext[tag][1] - m) return false;
       if (!inside(g.outline.filter(p => p[1] > 1e-9), i.uv, m)) return false;
     } else if (g.kind === 'chim') {
       if (!inside(g.outline, o.uv, 1)) return false;
       if (g.tube && !(i && inside(g.tube, i.uv, 1))) g.tube = null;
     } else {
-      if (!inside(g.outline, i.uv, m) || !inside(g.outline, o.uv, m)) return false;
+      const mm = g.t === 'tl' ? 0.6 : m;
+      if (!inside(g.outline, i.uv, mm) || !inside(g.outline, o.uv, mm)) return false;
     }
     for (const h of G(tag)) if (gap(g.outline, h.outline) < P.abst) return false;
     return true;
@@ -692,18 +852,21 @@ function generate(Pin) {
   const put = (tag, g, what) => { if (fits(tag, g)) { G(tag).push(g); return true; } note(what); return false; };
 
   // Tuer
-  let door = null;
+  let door = null, doorG = null;
   if (WALLS.includes(P.tuer)) {
-    const S = OF[P.tuer].F.S;
-    const g = { kind: 'door', outline: doorLoop(P.tForm, P.tB, P.tH, S / 2 + P.tVers) };
-    const ok = put(P.tuer, g, WNAME[P.tuer] + ': Tür passt nicht');
-    door = { tag: P.tuer, u: S / 2 + P.tVers, ok, outline: g.outline };
+    const S = OF[P.tuer].F.S, uc = S / 2 + P.tVers;
+    // mit Boden oder Treppe beginnt die Tuer ueber einer Schwelle, sonst reicht sie bis auf den Tisch
+    const ts = bt ? bt + m + 0.01 : P.treppe ? Math.max(m, 2.4) + 0.01 : 0;
+    if (ts) { const L0 = doorLoop(P.tForm, P.tB, Math.max(P.tH - ts, 2), uc).map(([u, v]) => [u, v + ts]); doorG = { kind: 'win', isDoor: true, outline: L0, panes: [L0] }; }
+    else doorG = { kind: 'door', outline: doorLoop(P.tForm, P.tB, P.tH, uc) };
+    const ok = put(P.tuer, doorG, WNAME[P.tuer] + ': Tür passt nicht');
+    door = { tag: P.tuer, u: uc, ok, outline: doorG.outline, ts };
   }
   // Kamin
-  let chim = null;
+  let chim = null, chimInfo = null;
   if (P.kamin === 'eckig' || P.kamin === 'rund') {
     const want = P.dach === 'mansard' ? 'upper' : P.dach === 'flach' ? 'top' : 'main';
-    const roofs = Object.values(OF).filter(o => !o.F.wall);
+    const roofs = Object.values(OF).filter(o => !o.F.wall && o.f.tag !== 'bottom' && !o.f.corner);
     const o = roofs.find(o => o.f.role === want && o.f.side === P.kSeite) || roofs.find(o => o.f.role === want) || roofs[0];
     const tag = o.f.tag, F = o.F;
     let uS = 0, vS = 0; for (const [u, v] of o.uv) { uS = Math.max(uS, u); vS = Math.max(vS, v); }
@@ -723,51 +886,65 @@ function generate(Pin) {
       B = fp2.map(([x, y]) => [x, y, zOn(plI, x, y)]); Buv = B.map(q => to2(F, q));
     }
     const g = { kind: 'chim', outline: Quv, tube: Buv };
-    if (put(tag, g, 'Kamin passt nicht auf die Dachfläche')) {
+    const ok = put(tag, g, 'Kamin passt nicht auf die Dachfläche');
+    chimInfo = { tag, role: want, C, zTop, a, ok, top: zTop + (P.kHut === 'spitz' ? P.kSpH : 0), outline: Quv };
+    if (ok) {
       if (P.kHohl && !g.tube) warn.push('Kamin ist voll statt hohl (Rohr träfe den Innenraum nicht)');
       chim = { tag, F, C, Q, Quv, zTop, fp, fp2: g.tube ? fp2 : null, B: g.tube ? B : null, Buv: g.tube };
     }
   }
-  // Dachfenster
-  if (P.dfN > 0 && P.dach !== 'flach') {
-    for (const o of Object.values(OF)) {
-      if (o.F.wall || o.f.role !== 'main') continue;
-      let vS = 0; for (const p of o.uv) vS = Math.max(vS, p[1]);
-      const vc = vS * P.dfLage / 100, sp = spanAt(o.uv, vc);
-      if (!sp) continue;
-      for (const uc of spread(P.dfN, [[sp[0] + m, sp[1] - m]], P.dfB)) {
-        const g = makeWin('rect', P.dfB, P.dfH, P.dfKreuz ? 1 : 0, P.dfKreuz ? 1 : 0, P.steg, uc, vc);
-        put(o.f.tag, g, 'Dachfenster passt nicht');
-      }
+  // Dachfenster: frei gesetzt oder je Hauptdachseite verteilt
+  if (P.dach !== 'flach') for (const o of Object.values(OF)) {
+    if (o.F.wall || o.f.tag === 'bottom' || o.f.corner) continue;
+    const tag = o.f.tag, Lr = lay[tag] = [];
+    if (P.frei[tag]) {
+      P.frei[tag].forEach((it, k) => {
+        const r = itemForm(P, it), g = makeWin(r.f, r.b, r.f === 'rund' ? r.b : r.h, r.sv, r.sh, P.steg, it.u, it.v);
+        g.t = 'd';
+        const ok = put(tag, g, 'Dachfenster passt nicht');
+        Lr.push({ k, t: 'd', u: it.u, v: it.v, f: r.f, b: r.b, h: r.h, ok, outline: g.outline });
+      });
+      continue;
+    }
+    if (!(P.dfN > 0 && o.f.role === 'main')) continue;
+    let vS = 0; for (const p of o.uv) vS = Math.max(vS, p[1]);
+    const vc = vS * P.dfLage / 100, sp = spanAt(o.uv, vc);
+    if (!sp) continue;
+    for (const uc of spread(P.dfN, [[sp[0] + m, sp[1] - m]], P.dfB)) {
+      const g = makeWin('rect', P.dfB, P.dfH, P.dfKreuz ? 1 : 0, P.dfKreuz ? 1 : 0, P.steg, uc, vc);
+      g.t = 'd';
+      if (put(tag, g, 'Dachfenster passt nicht')) Lr.push({ k: Lr.length, t: 'd', u: uc, v: vc, f: 'rect', b: P.dfB, h: P.dfH, ok: true, outline: g.outline });
     }
   }
   // Wandfenster je Etage
-  const fh = H / P.etagen, lay = {};
+  const fh = H / P.etagen;
   for (const w of WALLS) {
     const o = OF[w], S = o.F.S, Lw = lay[w] = [];
     if (P.frei[w]) {
       P.frei[w].forEach((it, k) => {
         const r = itemForm(P, it);
         const g = makeWin(r.f, r.b, r.f === 'rund' ? r.b : r.h, r.sv, r.sh, P.steg, it.u, it.v);
+        g.t = it.t;
         const ok = put(w, g, WNAME[w] + ': ' + (it.t === 'g' ? 'Motiv' : 'Fenster') + ' passt nicht');
-        Lw.push({ k, t: it.t, u: it.u, v: it.v, f: r.f, b: r.b, h: r.h, ok, outline: g.outline });
+        Lw.push({ k, t: it.t, ty: it.ty, u: it.u, v: it.v, f: r.f, b: r.b, h: r.h, ok, outline: g.outline });
       });
       continue;
     }
-    const doors = G(w).filter(g => g.kind === 'door');
+    const doors = G(w).filter(g => g.kind === 'door' || g.isDoor);
     for (let e = 0; e < P.etagen; e++) {
       const n = P.win[w][e]; if (!n) continue;
-      const vc = e * fh + fh * P.fLage / 100;
-      const wh = P.fForm === 'rund' ? P.fB : P.fH;
-      let ivs = [[t + m, S - t - m]];
+      const vc = e * fh + fh * P.fLage / 100, ty = P.fTyp[e], T = typBase(P, ty);
+      const wh = T.f === 'rund' ? T.b : T.h;
+      let ivs = [[ext[w][0] + m, ext[w][1] - m]];
       for (const d of doors) {
         let top = 0; for (const p of d.outline) top = Math.max(top, p[1]);
         if (top + P.abst > vc - wh / 2) ivs = minus(ivs, d.outline[0][0] - P.abst, d.outline[1][0] + P.abst);
       }
-      for (const uc of spread(n, ivs, P.fB)) {
-        const g = makeWin(P.fForm, P.fB, P.fH, P.sV, P.sH, P.steg, uc, vc);
+      for (const uc of spread(n, ivs, T.b)) {
+        const g = makeWin(T.f, T.b, wh, T.sv, T.sh, P.steg, uc, vc);
+        g.t = 'f';
         if (put(w, g, WNAME[w] + ' ' + (e ? e + '. OG' : 'EG') + ': Fenster passt nicht'))
-          Lw.push({ k: Lw.length, t: 'f', u: uc, v: vc, f: P.fForm, b: P.fB, h: P.fH, ok: true, outline: g.outline });
+          Lw.push({ k: Lw.length, t: 'f', ty: ty === 'b' ? 'b' : undefined, u: uc, v: vc, f: T.f, b: T.b, h: T.h, ok: true, outline: g.outline });
       }
     }
     // Giebel
@@ -777,9 +954,9 @@ function generate(Pin) {
       if (vmax - H < 4) { note(WNAME[w] + ': kein Giebel für Giebelfenster'); continue; }
       const vg = H + (vmax - H) * P.gLage / 100, sp = spanAt(o.uv, vg);
       if (!sp) continue;
-      const nv = P.gKreuz ? 1 : 0;
       for (const uc of spread(g, [[sp[0] + t + m, sp[1] - t - m]], P.gB)) {
-        const q = makeWin(P.gForm, P.gB, P.gForm === 'rund' ? P.gB : P.gH, nv, nv, P.steg, uc, vg);
+        const q = makeWin(P.gForm, P.gB, P.gForm === 'rund' ? P.gB : P.gH, P.gsV, P.gsH, P.steg, uc, vg);
+        q.t = 'g';
         if (put(w, q, WNAME[w] + ': Giebelmotiv passt nicht'))
           Lw.push({ k: Lw.length, t: 'g', u: uc, v: vg, f: P.gForm, b: P.gB, h: P.gH, ok: true, outline: q.outline });
       }
@@ -790,17 +967,393 @@ function generate(Pin) {
     const r = P.lD / 2;
     for (const w of WALLS) {
       const S = OF[w].F.S;
-      let ivs = [[t + m + r, S - t - m - r]];
-      for (const d of G(w).filter(g => g.kind === 'door')) ivs = minus(ivs, d.outline[0][0] - P.abst - r, d.outline[1][0] + P.abst + r);
+      let ivs = [[ext[w][0] + m + r, ext[w][1] - m - r]];
+      for (const d of G(w).filter(g => g.kind === 'door' || g.isDoor)) ivs = minus(ivs, d.outline[0][0] - P.abst - r, d.outline[1][0] + P.abst + r);
       for (const [a, b] of ivs) {
         const k = Math.floor((b - a) / P.lA + 1e-9);
         const s0 = a + ((b - a) - k * P.lA) / 2;
         for (let i = 0; i <= k; i++) {
           const L = circle(s0 + i * P.lA, P.lH, r, 12);
-          put(w, { kind: 'win', outline: L, panes: [L] }, 'Lochreihe: Loch passt nicht');
+          put(w, { kind: 'win', t: 'loch', outline: L, panes: [L] }, 'Lochreihe: Loch passt nicht');
         }
       }
     }
+  }
+  // Teelicht-Loch im Boden
+  if (bt) {
+    const F = OF.bottom.F, c2 = to2(F, [W / 2 + P.tlX, D / 2 + P.tlY, 0]), L0 = ccw(circle(c2[0], c2[1], P.tlD / 2, 48));
+    put('bottom', { kind: 'win', t: 'tl', outline: L0, panes: [L0] }, 'Teelicht-Ausschnitt passt nicht in den Boden: zu nah an der Wand oder das Haus ist innen zu klein');
+  }
+  /* Details: aussen als Relief, innen als verdickte Wand, die sich bei Licht als Schatten zeigt.
+     Jedes Teil ist ein eigener geschlossener Koerper, der etwas in die Wand greift; der Slicer vereinigt sie.
+     Die Front ist um die Tiefe nach oben versetzt, so hat jede Unterseite 45 Grad und druckt ohne Stuetzen. */
+  const decoSeen = new Set(), rohre = [], deco = [], EMB = { fw: 0.3, post: 0.36, giebel: 0.33, strebe: 0.38, zg: 0.28, dz: 0.29, br: 0.27, brv: 0.26, sturz: 0.31, kasten: 0.34, treppe: 0.32, rinne: 0.35, rohr: 0.37 };
+  const rect = (a, b, c, e) => [[a, c], [b, c], [b, e], [a, e]];
+  const bbox = L => { let a = Infinity, b = -Infinity, c = Infinity, e = -Infinity; for (const p of L) { a = Math.min(a, p[0]); b = Math.max(b, p[0]); c = Math.min(c, p[1]); e = Math.max(e, p[1]); } return [a, b, c, e]; };
+  const decoFits = (w, side, poly, noDoor) => {
+    const face = side === 'in' ? IF[w] : OF[w]; if (!face) return null;
+    for (const p of poly) if (!pip(p, face.uv) && dpoly(p, face.uv) > 1e-6) return null;
+    for (const g of G(w)) { if (noDoor && g === doorG) continue; if (gap(poly, g.outline) < 0.5) return null; }
+    return face;
+  };
+  const addDeco = (w, kind, side, poly, d, shear, noDoor) => {
+    poly = clean(poly); if (poly.length < 3) return; poly = ccw(poly); if (area2(poly) < 0.3) return;
+    const face = decoFits(w, side, poly, noDoor); if (!face) return;
+    // dasselbe Stueck zweimal (z. B. ueberlappende Bretter an der Giebelspitze) nur einmal bauen
+    const pk = w + side + poly.map(p => p[0].toFixed(3) + ',' + p[1].toFixed(3)).join(';');
+    if (decoSeen.has(pk)) return; decoSeen.add(pk);
+    // je Teil minimal andere Tiefe: so teilen sich zwei Teile nie eine Ecke, und der Slicer sieht saubere Schalen
+    const j = deco.length, e = EMB[kind] + ((j * 0.7548776662) % 1) * 0.06;
+    let dd = d + ((j * 0.6180339887) % 1) * 0.05, front = poly, fz = null;
+    if (shear && side === 'in' && !face.F.wall) {
+      // unter dem Dach als Keil: unten beginnt er an der Dachflaeche, nach oben wird er dicker. So waechst er
+      // Lage fuer Lage aus dem Dach heraus und haengt nirgends frei
+      let v0 = Infinity, v1 = -Infinity; for (const p of poly) { v0 = Math.min(v0, p[1]); v1 = Math.max(v1, p[1]); }
+      fz = poly.map(p => 0.05 + (dd - 0.05) * (p[1] - v0) / Math.max(1e-6, v1 - v0));
+    } else if (shear) ({ front, d: dd } = bevel(poly, e, dd, ((j * 0.6180339887) % 1) * 0.05));
+    deco.push({ tag: w, kind, side, poly, front, fz, d: dd, e });
+  };
+  const sideOf = mode => mode === 'innen' ? 'in' : 'out';
+  /* Fase oben und unten 45 Grad: jede Kante rueckt mit der Tiefe nach innen, waagrechte voll, senkrechte gar nicht.
+     Ist das Teil dafuer zu schmal, wird es flacher; bleibt es unter 0,25 mm, darf es so weit gerade ueberstehen. */
+  function bevel(L, e, d, jit) {
+    const n = L.length, o = [], wt = [];
+    for (let i = 0; i < n; i++) {
+      const a = L[i], b = L[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]), ou = (b[1] - a[1]) / l, ov = -(b[0] - a[0]) / l;
+      o.push([ou, ov]); wt.push(Math.sqrt(Math.max(0, ov * ov - ou * ou)));
+    }
+    if (!wt.some(x => x > 1e-9)) return { front: L, d };
+    const at = sg => L.map((_, i) => {
+      const h = (i + n - 1) % n, [a1, b1] = o[h], [a2, b2] = o[i];
+      const c1 = L[h][0] * a1 + L[h][1] * b1 - sg * wt[h], c2 = L[i][0] * a2 + L[i][1] * b2 - sg * wt[i], det = a1 * b2 - a2 * b1;
+      if (Math.abs(det) < 1e-9) return [L[i][0] - a2 * sg * wt[i], L[i][1] - b2 * sg * wt[i]];
+      return [(c1 * b2 - c2 * b1) / det, (a1 * c2 - a2 * c1) / det];
+    });
+    const ok = F => { for (let i = 0; i < n; i++) { const k = (i + 1) % n, ex = L[k][0] - L[i][0], ey = L[k][1] - L[i][1]; if (ex * (F[k][0] - F[i][0]) + ey * (F[k][1] - F[i][1]) < 0.05 * Math.hypot(ex, ey)) return false; } return true; };
+    let sg = e + d;
+    if (!ok(at(sg))) { let lo = 0, hi = sg; for (let it = 0; it < 14; it++) { const m = (lo + hi) / 2; if (ok(at(m))) lo = m; else hi = m; } sg = lo; }
+    const dd = sg >= e + d - 1e-12 ? d : sg - e >= 0.25 ? Math.min(d, sg - e - jit) : Math.min(d, 0.25 + jit);
+    return { front: at(sg), d: dd };
+  }
+  const cross2 = (a, b, p) => (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]);
+  const clipIn = (L, C) => { for (let i = 0; i < C.length && L.length > 2; i++) { const a = C[i], b = C[(i + 1) % C.length]; L = clipHalf(L, p => -cross2(a, b, p)); } return L; };
+  /* Fachwerk nach Eifeler Art. Staender stehen an den Ecken und links und rechts jeder Oeffnung, Riegel laufen auf
+     Bruestungs- und Sturzhoehe der Fenster um das ganze Haus, freie Felder bekommen Streben. Alles richtet sich nach den
+     Fenstern und wandert beim Verschieben mit. */
+  const bw = P.fwB, mg = 0.6, fwRects = {};
+  const isBig = g => g.t === 'f' || g === doorG || g.t === 'g';
+  const hMain = [];
+  if (P.fw !== 'aus') for (let e = 0; e < P.etagen; e++) {
+    const all = [];
+    for (const w of WALLS) for (const g of G(w)) if (g.t === 'f') { const b = bbox(g.outline), vc = (b[2] + b[3]) / 2; if (vc >= e * fh && vc < (e + 1) * fh) all.push(b); }
+    // haeufigste Bruestungs- und Sturzhoehe; aus der Gruppe die tiefste Bruestung und den hoechsten Sturz
+    const pickH = (i, low) => {
+      if (!all.length) return null;
+      const c = new Map(); for (const b of all) { const k = Math.round(b[i] * 2) / 2; c.set(k, (c.get(k) || 0) + 1); }
+      const k0 = [...c].sort((p, q) => q[1] - p[1] || p[0] - q[0])[0][0], grp = all.filter(b => Math.abs(Math.round(b[i] * 2) / 2 - k0) < 1e-9).map(b => b[i]);
+      return low ? Math.min(...grp) : Math.max(...grp);
+    };
+    hMain.push([pickH(2, true), pickH(3, false)]);
+  }
+  function fwWall(w, side) {
+    const face = side === 'in' ? IF[w] : OF[w]; if (!face) return;
+    const fu = face.uv.map(p => p[0]), u0 = Math.min(...fu), u1 = Math.max(...fu), lv0 = side === 'in' ? bt : 0;
+    const eave = Math.min(...face.uv.filter(p => p[1] > lv0 + 1e-6).map(p => p[1]));
+    let vmax = -Infinity; for (const p of face.uv) vmax = Math.max(vmax, p[1]);
+    const gs = G(w).map(g => ({ b: bbox(g.outline), big: isBig(g), f: g.t === 'f', door: g === doorG }));
+    const R = fwRects[w + side] = [];
+    const add = (kind, poly) => { addDeco(w, kind, side, poly, P.rT, true); };
+    const lineAt = k => k === 0 ? lv0 : k === P.etagen ? eave - bw : k * fh - bw / 2;
+    const freeX = (x0, x1, y0, y1) => gs.every(({ b, big }) => !big || b[1] + mg <= x0 || b[0] - mg >= x1 || b[3] <= y0 || b[2] >= y1);
+    // waagrechter Riegel, an Oeffnungen unterbrochen, wahlweise auf eine konvexe Form zugeschnitten
+    const hRail = (y0, y1, x0, x1, kind, C) => {
+      let ivs = [[x0, x1]];
+      for (const { b } of gs) if (b[3] > y0 - mg && b[2] < y1 + mg) ivs = minus(ivs, b[0] - mg, b[1] + mg);
+      for (const [a, c] of ivs) if (c - a >= bw) { const L = rect(a, c, y0, y1); add(kind, C ? clipIn(L, C) : L); if (!C) R.push([a, c, y0, y1]); }
+    };
+    // senkrechter Staender, an kleinen Oeffnungen (Lochreihe, Motiv) unterbrochen
+    const post = (x, y0, y1, kind, C) => {
+      let ivs = [[y0, y1]];
+      for (const { b } of gs) if (b[1] > x - bw / 2 - mg && b[0] < x + bw / 2 + mg) ivs = minus(ivs, b[2] - mg, b[3] + mg);
+      for (const [a, c] of ivs) if (c - a >= 1.5 * bw) { const L = rect(x - bw / 2, x + bw / 2, a, c); add(kind, C ? clipIn(L, C) : L); if (!C) R.push([x - bw / 2, x + bw / 2, a, c]); }
+    };
+    // Strebe von Feldecke zu Feldecke, das obere Ende zeigt zur naeheren Hausecke
+    const strebe = (a, c, y0, y1, C) => {
+      if (!P.fwS || c - a < 1.5 * bw + 1 || c - a > 1.3 * (y1 - y0) || y1 - y0 < 2.5 * bw) return;
+      const left = (a + c) / 2 < (u0 + u1) / 2, ov = bw * 0.45;
+      const p = left ? [c, y0] : [a, y0], q = left ? [a, y1] : [c, y1];
+      const l = Math.hypot(q[0] - p[0], q[1] - p[1]), nx = -(q[1] - p[1]) / l, ny = (q[0] - p[0]) / l, dd = z => (z[0] - p[0]) * nx + (z[1] - p[1]) * ny;
+      let L = clipHalf(clipHalf(rect(a - ov, c + ov, y0 - ov, y1 + ov), z => dd(z) - bw / 2), z => -dd(z) - bw / 2);
+      if (C) L = clipIn(L, C);
+      add('strebe', L);
+    };
+    // Staenderreihe fuer ein Band: Grundstellen, dazu links und rechts jeder grossen Oeffnung, freie Felder aufgeteilt
+    const posts = (y0, y1, base, lo, hi) => {
+      const inb = gs.filter(o => o.big && o.b[3] > y0 && o.b[2] < y1);
+      const cand = base.map(x => ({ x, fix: true }));
+      for (const o of inb) cand.push({ x: o.b[0] - mg - bw / 2 }, { x: o.b[1] + mg + bw / 2 });
+      cand.sort((p, q) => p.x - q.x);
+      const out = [];
+      for (const c of cand) {
+        if (c.x < lo - 1e-9 || c.x > hi + 1e-9) continue;
+        const q = out[out.length - 1];
+        // zu schmale Felder vermeiden: nahe Staender zusammenlegen, Eckstaender bleiben stehen
+        if (q && c.x - q.x < bw * 2.6) {
+          const m2 = (q.x + c.x) / 2, fq = freeX(q.x - bw / 2, q.x + bw / 2, y0, y1), fc = freeX(c.x - bw / 2, c.x + bw / 2, y0, y1);
+          if (q.fix && fq) continue;
+          if (c.fix && fc) { out[out.length - 1] = c; continue; }
+          if (freeX(m2 - bw / 2, m2 + bw / 2, y0, y1)) { q.x = m2; continue; }
+          if (!fq && fc) out[out.length - 1] = c;
+          continue;
+        }
+        if (freeX(c.x - bw / 2, c.x + bw / 2, y0, y1)) out.push(c);
+      }
+      const xs = [];
+      for (let i = 0; i < out.length; i++) {
+        xs.push(out[i].x);
+        if (i + 1 === out.length) break;
+        const a = out[i].x + bw / 2, c = out[i + 1].x - bw / 2;
+        if (inb.some(o => o.b[0] < c && o.b[1] > a)) continue;
+        const n = Math.round((out[i + 1].x - out[i].x) / P.fwA) - 1;
+        for (let j = 1; j <= n; j++) { const x = out[i].x + (out[i + 1].x - out[i].x) * j / (n + 1); if (freeX(x - bw / 2, x + bw / 2, y0, y1)) xs.push(x); }
+      }
+      return xs;
+    };
+    // Felder zwischen Staendern ohne grosse Oeffnung
+    const fields = (xs, y0, y1) => {
+      const F = [];
+      for (let i = 0; i + 1 < xs.length; i++) {
+        const a = xs[i] + bw / 2, c = xs[i + 1] - bw / 2;
+        if (c - a > 0.5 && !gs.some(o => o.big && o.b[0] < c && o.b[1] > a && o.b[3] > y0 && o.b[2] < y1)) F.push([a, c]);
+      }
+      return F;
+    };
+    let topXs = null;
+    const lines = new Set();
+    P.fwE.forEach((on, e) => { if (on) { lines.add(e); lines.add(e + 1); } });
+    if (P.fwG && vmax - eave > 4) lines.add(P.etagen);
+    for (const k of lines) { const va = lineAt(k); hRail(va, va + bw, u0, u1, 'fw'); }
+    P.fwE.forEach((on, e) => {
+      if (!on) return;
+      const y0 = lineAt(e) + bw, y1 = lineAt(e + 1);
+      if (y1 - y0 < 3 * bw) return;
+      const xs = posts(y0, y1, [u0 + bw / 2, u1 - bw / 2], u0 + bw / 2, u1 - bw / 2);
+      if (e === P.etagen - 1) topXs = xs;
+      for (const x of xs) post(x, y0 - 0.4 * bw, y1 + 0.4 * bw, 'post');
+      // Riegel auf Bruestungs- und Sturzhoehe
+      const [hs, hl] = hMain[e] || [];
+      const sR = hs != null ? hs - mg - bw : y0 + (y1 - y0) * 0.3, lR = hl != null ? hl + mg : y0 + (y1 - y0) * 0.72 - bw;
+      const okR = y => y >= y0 + 2 * bw && y + bw <= y1 - 2 * bw;
+      if (okR(sR)) hRail(sR, sR + bw, u0, u1, 'fw');
+      if (okR(lR) && lR > sR + 2 * bw) hRail(lR, lR + bw, u0, u1, 'fw');
+      // eigene Riegel fuer Fenster und Tuer mit anderer Hoehe, von Staender zu Staender
+      for (const o of gs) {
+        if (!(o.f || o.door) || o.b[3] <= y0 || o.b[2] >= y1) continue;
+        const xl = Math.max(...xs.filter(x => x < o.b[0]), u0), xr = Math.min(...xs.filter(x => x > o.b[1]), u1);
+        const s2 = o.b[2] - mg - bw, l2 = o.b[3] + mg;
+        if (o.f && (hs == null || Math.abs(o.b[2] - hs) > 0.3) && s2 >= y0 + 2 * bw) hRail(s2, s2 + bw, xl, xr, 'fw');
+        if ((hl == null || Math.abs(o.b[3] - hl) > 0.3) && l2 + bw <= y1 - 2 * bw) hRail(l2, l2 + bw, xl, xr, 'fw');
+      }
+      for (const [a, c] of fields(xs, y0, y1)) strebe(a, c, y0, y1);
+    });
+    // Giebel: Ortgangbalken, Kehlbalken, Staender ueber denen der obersten Etage, Streben im unteren Giebelfeld
+    if (P.fwG && vmax - eave > 4) {
+      const Gp = ccw(clean(clipHalf(face.uv, p => eave - p[1])));
+      let Gi = ccw(clean(clipHalf(face.uv, p => eave - bw - p[1])));
+      for (let i = 0; i < Gp.length; i++) {
+        const a = Gp[i], b = Gp[(i + 1) % Gp.length];
+        if (Math.abs(b[1] - a[1]) < 1e-6 || Math.abs(b[0] - a[0]) < 1e-6) continue;
+        const l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l, dd = p => (p[0] - a[0]) * nx + (p[1] - a[1]) * ny;
+        add('giebel', clipHalf(Gp, p => dd(p) - bw));
+        Gi = clipHalf(Gi, p => 0.4 * bw - dd(p));
+      }
+      Gi = clean(Gi);
+      const gh = vmax - eave, vk = gh > 14 ? eave + gh * 0.45 : null;
+      if (Gi.length > 2) {
+        let base = topXs;
+        if (!base) { base = []; const S2 = (u0 + u1) / 2; for (let k = -20; k <= 20; k++) base.push(S2 + k * P.fwA); }
+        const xs = posts(eave, vmax, base, u0 + bw / 2, u1 - bw / 2).filter(x => { const sp = spanAt(Gi, eave + 1.5 * bw); return sp && x - bw / 2 > sp[0] && x + bw / 2 < sp[1]; });
+        if (!xs.some(x => Math.abs(x - (u0 + u1) / 2) < bw * 2) && freeX((u0 + u1) / 2 - bw / 2, (u0 + u1) / 2 + bw / 2, eave, vmax)) { xs.push((u0 + u1) / 2); xs.sort((p, q) => p - q); }
+        for (const x of xs) post(x, eave - 0.4 * bw, vmax, 'giebel', Gi);
+        if (vk != null) {
+          hRail(vk, vk + bw, u0, u1, 'giebel', Gp);
+          const ins = p => pip(p, Gi);
+          for (const [a, c] of fields(xs, eave, vk)) if (ins([a - 0.1, vk + 0.1]) && ins([c + 0.1, vk + 0.1])) strebe(a, c, eave, vk, Gi);
+        }
+      }
+    }
+  }
+  /* Dachmuster: Dachziegel (Pfannen in Spalten), Schindeln (versetzt, unten rund), Rillen waagrecht oder senkrecht.
+     u laeuft an der Traufe entlang, v die Dachflaeche hinauf. */
+  let dzFlach = false;
+  function dzFace(tag, side) {
+    const face = side === 'in' ? IF[tag] : OF[tag]; if (!face) return;
+    if (side === 'in' && face.F.ev[2] < 0.7) { dzFlach = true; return; }
+    const C = ccw(clean(face.uv)); if (C.length < 3) return;
+    const fu = C.map(p => p[0]), fv = C.map(p => p[1]), u0 = Math.min(...fu), u1 = Math.max(...fu), v0 = Math.min(...fv), v1 = Math.max(...fv);
+    const B = P.dzB, h = P.dzH, j = P.dzF, d = Math.max(0.4, P.rT * 0.6), m2 = Math.max(j, 0.6), uc = (u0 + u1) / 2, art = P.dzArt;
+    const bs = G(tag).map(g => bbox(g.outline));
+    const put2 = (L, a, c) => { L = clipHalf(clipHalf(L, p => a - p[0]), p => p[0] - c); L = clipIn(L, C); if (L.length > 2) addDeco(tag, 'dz', side, L, d, true); };
+    const rowIvs = (yb, yt) => { let ivs = [[u0, u1]]; for (const b of bs) if (b[3] > yb - m2 && b[2] < yt + m2) ivs = minus(ivs, b[0] - m2, b[1] + m2); return ivs; };
+    if (art === 'rilleV') {
+      for (let k = Math.floor((u0 - uc) / (B + j)) - 1; uc + k * (B + j) - B / 2 < u1; k++) {
+        const x0 = uc + k * (B + j) - B / 2, x1 = x0 + B; if (x1 <= u0) continue;
+        let ivs = [[v0, v1]];
+        for (const b of bs) if (b[1] > x0 - m2 && b[0] < x1 + m2) ivs = minus(ivs, b[2] - m2, b[3] + m2);
+        for (const [a, c] of ivs) if (c - a > 1) put2(rect(x0, x1, a, c), u0, u1);
+      }
+      return;
+    }
+    for (let r = 0, yb = v0 + j / 2; yb < v1; r++, yb += h + j) {
+      const yt = yb + h, ivs = rowIvs(yb, yt);
+      for (const [a, c] of ivs) {
+        if (c - a < 1) continue;
+        if (art === 'rilleH') { put2(rect(a, c, yb, yt), a, c); continue; }
+        const off = art === 'schindel' && r % 2 ? (B + j) / 2 : 0;
+        for (let k = Math.floor((a - uc + off) / (B + j)) - 1; ; k++) {
+          const x0 = uc - B / 2 - off + k * (B + j), x1 = x0 + B;
+          if (x0 >= c) break; if (x1 <= a) continue;
+          let L;
+          if (art === 'schindel') {
+            // Biberschwanz: unten als flacher Bogen
+            const ry = Math.min(B / 2, h * 0.45); L = [];
+            for (let i = 0; i <= 8; i++) { const t2 = Math.PI * (1 + i / 8); L.push([(x0 + x1) / 2 + Math.cos(t2) * B / 2, yb + ry + Math.sin(t2) * ry]); }
+            L.push([x1, yt], [x0, yt]);
+          } else L = rect(x0, x1, yb, yt);
+          put2(L, a, c);
+        }
+      }
+    }
+  }
+  /* Bretter je Etage und im Giebel: waagrecht als Stuelpschalung (unten dick, oben duenn, zufaellige Stoesse),
+     senkrecht mit Fugen oder gestaffelt (Boden-Deckel: vorn, hinten, vorn, ...). */
+  const rnd0 = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const hsh = str => { let h = 7; for (const c of str) h = (h * 31 + c.charCodeAt(0)) % 2147483647; return h || 1; };
+  function brWall(w, side) {
+    const face = side === 'in' ? IF[w] : OF[w]; if (!face) return;
+    const C = ccw(clean(face.uv)), fu = C.map(p => p[0]), u0 = Math.min(...fu), u1 = Math.max(...fu), lv0 = side === 'in' ? bt : 0;
+    const eave = Math.min(...face.uv.filter(p => p[1] > lv0 + 1e-6).map(p => p[1]));
+    let vmax = -Infinity; for (const p of C) vmax = Math.max(vmax, p[1]);
+    const B = P.brB, j = P.brF, d = Math.max(0.4, P.rT * 0.8), m2 = 0.6;
+    const bs = G(w).map(g => bbox(g.outline)), fr = P.fw !== 'aus' && sideOf(P.fw) === side ? (fwRects[w + side] || []) : [];
+    const bands = [];
+    for (let e = 0; e < P.etagen; e++) if (P.brT[e] !== 'aus') bands.push([e === 0 ? lv0 : e * fh, e === P.etagen - 1 ? eave : (e + 1) * fh, P.brT[e]]);
+    if (vmax - eave > 1 && P.brG !== 'aus') bands.push([eave, vmax, P.brG]);
+    const spanL = v => { const sp = spanAt(C, Math.min(vmax - 1e-6, Math.max(lv0 + 1e-6, v))); return sp; };
+    bands.forEach(([y0, y1, typ], bi) => {
+      if (y1 - y0 < 1) return;
+      if (typ === 'h') {
+        for (let r = 0, yb = y0; yb < y1 - 0.8; r++, yb += B) {
+          const yt = Math.min(y1, yb + B), top = yt >= y1 - 1e-6, sa = spanL(yb), sb = spanL(yt);
+          if (!sa || !sb) continue;
+          const lo = Math.max(sa[0], sb[0]), hi = Math.min(sa[1], sb[1]);
+          if (hi - lo < 1) continue;
+          let ivs = [[lo, hi]];
+          for (const b of bs) if (b[3] > yb - m2 && b[2] < yt + m2) ivs = minus(ivs, b[0] - m2, b[1] + m2);
+          for (const b of fr) if (b[3] > yb - j && b[2] < yt + j) ivs = minus(ivs, b[0] - j, b[1] + j);
+          const R = rnd0(hsh(w + side + bi + ':' + r));
+          for (const [a, c] of ivs) {
+            let x = a;
+            while (c - x > 0.8) {
+              let x1 = Math.min(c, x + P.brL * (0.55 + 0.9 * R()));
+              if (c - x1 < P.brL * 0.3) x1 = c;
+              // am Giebel folgen die Enden der Dachkante, sonst sind sie senkrecht
+              const sl = (u, side2) => Math.abs(u - (side2 ? lo : hi)) < 1e-9 && Math.abs(sa[side2 ? 0 : 1] - sb[side2 ? 0 : 1]) > 1e-6;
+              const eL = sl(x, true) ? [sa[0], (sb[0] - sa[0]) / (yt - yb)] : [x, 0], eR = sl(x1, false) ? [sa[1], (sb[1] - sa[1]) / (yt - yb)] : [x1, 0];
+              addBoard(w, side, yb, yt, top, eL, eR, d);
+              x = x1 + j;
+            }
+          }
+        }
+        return;
+      }
+      // senkrecht: Fuge zwischen den Brettern oder gestaffelt mit Ueberlappung
+      const st = typ === 'vs', pitch = st ? B * 0.8 : B + j, uc = (u0 + u1) / 2;
+      for (let k = Math.floor((u0 - uc) / pitch) - 1; uc + k * pitch - B / 2 < u1; k++) {
+        const x0 = uc + k * pitch - B / 2, x1 = x0 + B, front = !st || (k & 1) !== 0;
+        if (x1 <= u0) continue;
+        // kleine Fuge zwischen Etagen und Giebel, sonst teilen sich Bretter uebereinander eine Kante
+        let ivs = [[y0 > lv0 + 1e-6 ? y0 + 0.1 : y0, y1 - 0.1]];
+        for (const b of bs) if (b[1] > x0 - m2 && b[0] < x1 + m2) ivs = minus(ivs, b[2] - m2, b[3] + m2);
+        for (const b of fr) if (b[1] > x0 - j && b[0] < x1 + j) ivs = minus(ivs, b[2] - j, b[3] + j);
+        for (const [a, c] of ivs) if (c - a > 1) {
+          let Q = clipHalf(clipHalf(rect(x0, x1, a, c), p => u0 - p[0]), p => p[0] - u1);
+          if (c > eave - 1e-6) Q = clipIn(Q, C);
+          addDeco(w, front ? 'br' : 'brv', side, Q, front ? d : d * 0.5, true);
+        }
+      }
+    });
+  }
+  // Brett der Stuelpschalung als Profil, das an der Wand entlang gezogen wird. Querschnitt (v, Abstand von der Wand):
+  // hinten in der Wand, oben fast flach, unten so dick wie die Relieftiefe und 45 Grad angefast
+  function addBoard(w, side, yb, yt, top, eL, eR, d) {
+    const h = yt - yb, dd = Math.min(d, h * 0.5), y2 = top ? yt : yt + 0.1;
+    const L = (v, e) => e[0] + e[1] * (v - yb);
+    const poly = [[L(yb, eL), yb], [L(yb, eR), yb], [L(yt, eR), yt], [L(yt, eL), yt]];
+    if (L(yb, eR) - L(yb, eL) < 0.8 || L(yt, eR) - L(yt, eL) < 0.8 || h < 0.8) return;
+    if (!decoFits(w, side, poly)) return;
+    const j = deco.length, e = EMB.br + ((j * 0.7548776662) % 1) * 0.06; const ddj = dd + ((j * 0.6180339887) % 1) * 0.05;
+    const prof = [[yb, -e], [y2, -e], [y2, 0.05], [yb + ddj, ddj], [yb, -0.03]]; // Fuss knapp in der Wand: keine gemeinsame Kante mit der Wandunterkante
+    deco.push({ tag: w, kind: 'br', side, poly, front: poly, fz: [ddj, ddj, 0.05, 0.05], d: ddj, e, pr: { prof, yb, eL, eR } });
+  }
+  /* Ziegel im Laeuferverband, je Etage waehlbar; im Fachwerk fuellen sie die Felder */
+  function zgWall(w, side) {
+    const face = side === 'in' ? IF[w] : OF[w]; if (!face) return;
+    const fu = face.uv.map(p => p[0]), u0 = Math.min(...fu), u1 = Math.max(...fu), lv0 = side === 'in' ? bt : 0;
+    const eave = Math.min(...face.uv.filter(p => p[1] > lv0 + 1e-6).map(p => p[1]));
+    let vmax = -Infinity; for (const p of face.uv) vmax = Math.max(vmax, p[1]);
+    const L = P.zgL, h = P.zgH, j = P.zgF, d = Math.max(0.4, P.rT * 0.6), m2 = Math.max(j, 0.6);
+    const bs = G(w).map(g => bbox(g.outline)), fr = P.fw !== 'aus' && sideOf(P.fw) === side ? (fwRects[w + side] || []) : [];
+    for (let r = 0, yb = lv0 + j / 2; yb + h <= vmax; r++, yb += h + j) {
+      const yt = yb + h, e = Math.min(P.etagen - 1, Math.floor((yb + h / 2) / fh));
+      if (!P.zgE[e] || (yb + h / 2 > eave && !P.zgE[P.etagen - 1])) continue;
+      let ivs = [[u0, u1]];
+      for (const b of bs) if (b[3] > yb - m2 && b[2] < yt + m2) ivs = minus(ivs, b[0] - m2, b[1] + m2);
+      for (const b of fr) if (b[3] > yb - j && b[2] < yt + j) ivs = minus(ivs, b[0] - j, b[1] + j);
+      const off = r % 2 ? (L + j) / 2 : 0;
+      for (const [a, c] of ivs) {
+        const k0 = Math.floor((a - u0 + off) / (L + j));
+        for (let k = k0; ; k++) {
+          const x0 = u0 - off + k * (L + j), x1 = x0 + L;
+          if (x0 >= c) break;
+          const p0 = Math.max(x0, a), p1 = Math.min(x1, c);
+          if (p1 - p0 < Math.min(1, L * 0.3)) continue;
+          let Q = rect(p0, p1, yb, yt);
+          if (yt > eave - 1e-6) Q = clipIn(Q, ccw(clean(face.uv)));
+          addDeco(w, 'zg', side, Q, d, true);
+        }
+      }
+    }
+  }
+  for (const w of WALLS) {
+    const S = OF[w].F.S, ops = G(w).map(g => bbox(g.outline));
+    if (P.fw !== 'aus') fwWall(w, sideOf(P.fw));
+    if (P.zg !== 'aus') zgWall(w, sideOf(P.zg));
+    if (P.br !== 'aus') brWall(w, sideOf(P.br));
+    for (const g of G(w)) {
+      if (!(g.t === 'f' || g === doorG)) continue;
+      const [a, b, c, e] = bbox(g.outline);
+      if (P.sturz !== 'aus') addDeco(w, 'sturz', sideOf(P.sturz), rect(a - 1.2, b + 1.2, e + 0.8, e + 3), P.rT, true);
+      if (P.kasten !== 'aus' && g.t === 'f' && c > 8) addDeco(w, 'kasten', sideOf(P.kasten), rect(a - 0.8, b + 0.8, c - 4.4, c - 0.8), P.rT + 1, true);
+    }
+    if (P.rinne) {
+      let vmax = -Infinity; for (const p of OF[w].uv) vmax = Math.max(vmax, p[1]);
+      const fu = OF[w].uv.map(p => p[0]), a = Math.min(...fu), b = Math.max(...fu);
+      if (vmax - H < 0.5) {
+        addDeco(w, 'rinne', 'out', rect(a, b, vmax - 2.2, vmax), 1.6, true);
+        if (P.rohr) {
+          const u = a + 1 + Math.max(0, b - a - 4) * P.rohrU / 100, n0 = deco.length;
+          addDeco(w, 'rohr', 'out', rect(u, u + 2, 0, vmax - 2.2), 1.2, true);
+          rohre.push({ tag: w, u0: u, u1: u + 2, v0: 0, v1: vmax - 2.2, a: a + 1, b: b - 3, ok: deco.length > n0 });
+        }
+      }
+    }
+  }
+  if (P.dz !== 'aus') for (const tag in OF) if (!OF[tag].F.wall && tag !== 'bottom' && !OF[tag].f.corner) dzFace(tag, sideOf(P.dz));
+  if (P.treppe && door && door.ts) {
+    const [a, b] = bbox(doorG.outline), h = door.ts;
+    addDeco(door.tag, 'treppe', 'out', rect(a - 2, b + 2, 0, h / 2), 6, false, true);
+    addDeco(door.tag, 'treppe', 'out', rect(a - 2, b + 2, h / 2, h), 3, false, true);
   }
   for (const [k, n] of miss) warn.push(k + (n > 1 ? ' (' + n + '×)' : ''));
 
@@ -821,10 +1374,11 @@ function generate(Pin) {
         chim.Qo = chim.Q.map((p, k) => ({ x: chim.Quv[k][0], y: chim.Quv[k][1], p }));
         holes.push(chim.Qo);
       } else {
+        const dep = tag === 'bottom' ? bt : t;
         g.po = g.panes.map(L => L.map(([u, v]) => obj(o.F, u, v, 0)));
-        g.pi = g.panes.map(L => L.map(([u, v]) => obj(o.F, u, v, t)));
+        g.pi = g.panes.map(L => L.map(([u, v]) => obj(o.F, u, v, dep)));
         holes.push(...g.po);
-        for (const L of g.panes) vSoll -= Math.abs(area2(L)) * t;
+        for (const L of g.panes) vSoll -= Math.abs(area2(L)) * dep;
       }
     }
     if (notches.length) {
@@ -836,7 +1390,7 @@ function generate(Pin) {
         if (Math.abs(a.y) < 1e-9 && Math.abs(b.y) < 1e-9 && b.x > a.x) { outline.splice(k + 1, 0, ...ins); break; }
       }
     }
-    addFace(M, outline, holes, o.F.n, 0);
+    addFace(M, outline, holes, o.F.n, tag === 'bottom' ? 2 : 0);
   }
   for (const tag in IF) {
     const i = IF[tag];
@@ -865,7 +1419,7 @@ function generate(Pin) {
   }
   // Ring unten
   const dn = [0, 0, -1];
-  for (const w of WALLS) {
+  if (!bt) for (const w of WALLS) {
     const ob = OF[w].objs.filter(q => Math.abs(q.y) < 1e-9).sort((a, b) => a.x - b.x);
     const ib = IF[w].objs.filter(q => Math.abs(q.y) < 1e-9).sort((a, b) => a.x - b.x);
     let cur = [ob[0], ib[0]];
@@ -874,6 +1428,14 @@ function generate(Pin) {
       cur = [g.lo[1], g.li[1]];
     }
     M.q(cur[0].p, ob[ob.length - 1].p, ib[ib.length - 1].p, cur[1].p, dn, 2);
+  }
+  // Ring an den runden Ecken: Bogen aussen gegen Bogen innen, bei spitzer Innenecke ein Faecher
+  if (!bt) for (let k = 0; k < 4; k++) {
+    const Ao = fpO.arcs[k].map(q => [q[0], q[1], 0]), Ai = fpI.arcs[k].map(q => [q[0], q[1], 0]);
+    for (let j = 0; j + 1 < Ao.length; j++) {
+      if (Ai.length === Ao.length) M.q(Ao[j], Ao[j + 1], Ai[j + 1], Ai[j], dn, 2);
+      else M.tw(Ao[j], Ao[j + 1], Ai[0], dn, 2);
+    }
   }
   // Kamin
   if (chim) {
@@ -888,16 +1450,62 @@ function generate(Pin) {
     const zI = (x, y) => { const pl = roofI.find(p => p.tag === chim.tag); return (pl.d - pl.n[0] * x - pl.n[1] * y) / pl.n[2]; };
     const c1 = Pc(chim.fp); vSoll += c1[2] * (zTop - zO(c1[0], c1[1]));
     const To = T.map(p => ({ x: p[0], y: p[1], p }));
+    const spike = P.kHut === 'spitz';
+    if (spike) {
+      const A = [C[0], C[1], zTop + P.kSpH];
+      for (let k = 0; k < n; k++) { const j = (k + 1) % n, mid = mul(add(T[k], T[j]), 0.5); M.tw(T[k], T[j], A, [mid[0] - C[0], mid[1] - C[1], 0], 0); }
+      vSoll += c1[2] * P.kSpH / 3;
+    }
     if (chim.B) {
       const T2 = chim.fp2.map(([x, y]) => [x, y, zTop]), B = chim.B;
-      addFace(M, To, [T2.map(p => ({ x: p[0], y: p[1], p }))], [0, 0, 1], 0);
+      // mit Spitze ist das Rohr oben zu, die Spitze ruht auf dem Rohrrand
+      if (spike) addFace(M, T2.map(p => ({ x: p[0], y: p[1], p })), [], [0, 0, -1], 1);
+      else addFace(M, To, [T2.map(p => ({ x: p[0], y: p[1], p }))], [0, 0, 1], 0);
       for (let k = 0; k < B.length; k++) {
         const j = (k + 1) % B.length, mid = mul(add(B[k], B[j]), 0.5);
         M.q(T2[k], T2[j], B[j], B[k], [C[0] - mid[0], C[1] - mid[1], 0], 1);
       }
       const c2 = Pc(chim.fp2); vSoll -= c2[2] * (zTop - zI(c2[0], c2[1]));
-    } else addFace(M, To, [], [0, 0, 1], 0);
+    } else if (!spike) addFace(M, To, [], [0, 0, 1], 0);
   }
+  // Details als eigene Schalen (eigener Namensraum, damit sie keine Ecken mit der Wand teilen)
+  deco.forEach((dc, si) => {
+    if (dc.pr) {
+      const F = OF[dc.tag].F, ns = 'd' + si + '|', { prof, yb, eL, eR } = dc.pr, m = prof.length;
+      const off = z => dc.side === 'out' ? -z : t + z, nO = dc.side === 'out' ? F.n : mul(F.n, -1), uA = (v, e) => e[0] + e[1] * (v - yb);
+      const Lp = prof.map(([v, z]) => ({ x: v, y: z, p: to3(F, uA(v, eL), v, off(z)) })), Rp = prof.map(([v, z]) => ({ x: v, y: z, p: to3(F, uA(v, eR), v, off(z)) }));
+      addFace(M, Lp, [], add(mul(F.eu, -1), mul(F.ev, eL[1])), 12 - (dc.side === 'out'), ns);
+      addFace(M, Rp, [], add(F.eu, mul(F.ev, -eR[1])), 12 - (dc.side === 'out'), ns);
+      for (let i = 0; i < m; i++) {
+        const k = (i + 1) % m, dv = prof[k][0] - prof[i][0], dz = prof[k][1] - prof[i][1];
+        M.q(Lp[i].p, Lp[k].p, Rp[k].p, Rp[i].p, add(mul(F.ev, dz), mul(nO, -dv)), 12 - (dc.side === 'out'), ns);
+      }
+      // Profilflaeche mal Breite im Schwerpunkt (die Breite aendert sich linear mit v)
+      let A = 0, cv = 0;
+      for (let i = 0, k = m - 1; i < m; k = i++) { const c = prof[k][0] * prof[i][1] - prof[i][0] * prof[k][1]; A += c; cv += (prof[k][0] + prof[i][0]) * c; }
+      cv /= 3 * A; vSoll += Math.abs(A / 2) * (uA(cv, eR) - uA(cv, eL));
+      return;
+    }
+    const F = OF[dc.tag].F, ns = 'd' + si + '|', n = dc.poly.length;
+    const oa = dc.side === 'out' ? dc.e : t - dc.e, ob = dc.side === 'out' ? -dc.d : t + dc.d;
+    const back = dc.poly.map(([u, v]) => ({ x: u, y: v, p: to3(F, u, v, oa) }));
+    const front = dc.front.map(([u, v], i) => ({ x: u, y: v, p: to3(F, u, v, dc.fz ? t + dc.fz[i] : ob) }));
+    const outN = dc.side === 'out' ? F.n : mul(F.n, -1), cls = dc.side === 'out' ? 11 : 12;
+    addFace(M, front, [], outN, cls, ns); addFace(M, back, [], mul(outN, -1), cls, ns);
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n, a = dc.poly[i], b = dc.poly[j];
+      M.q(back[i].p, back[j].p, front[j].p, front[i].p, add(mul(F.eu, b[1] - a[1]), mul(F.ev, a[0] - b[0])), cls, ns);
+    }
+    // Prismatoid: Rueckseite, Mitte und Front (Simpson ist hier exakt)
+    const mid = dc.poly.map((p, i) => [(p[0] + dc.front[i][0]) / 2, (p[1] + dc.front[i][1]) / 2]);
+    if (dc.fz) {
+      // Keil: Tiefe linear in v, also Flaeche mal Tiefe im Schwerpunkt
+      let A = 0, cv = 0; const L = dc.poly;
+      for (let i = 0, k = L.length - 1; i < L.length; k = i++) { const c = L[k][0] * L[i][1] - L[i][0] * L[k][1]; A += c; cv += (L[k][1] + L[i][1]) * c; }
+      cv /= 3 * A; let v0 = Infinity, v1 = -Infinity; for (const p of L) { v0 = Math.min(v0, p[1]); v1 = Math.max(v1, p[1]); }
+      vSoll += Math.abs(A / 2) * (dc.e + 0.05 + (dc.d - 0.05) * (cv - v0) / Math.max(1e-6, v1 - v0));
+    } else vSoll += (dc.e + dc.d) / 6 * (Math.abs(area2(dc.poly)) + 4 * Math.abs(area2(mid)) + Math.abs(area2(dc.front)));
+  });
 
   /* Pruefen und Kennzahlen */
   const pos = M.pos, idx = M.idx;
@@ -909,7 +1517,8 @@ function generate(Pin) {
   for (let k = 2; k < pos.length; k += 3) zmax = Math.max(zmax, pos[k]);
   const ck = check(M);
   const innen = [W - 2 * t, D - 2 * t];
-  if (Math.min(...innen) < 40) warn.push('Innen nur ' + innen.map(v => v.toFixed(1)).join(' × ') + ' mm: LED-Teelicht (Ø 38 mm) passt knapp oder nicht');
+  const inMin = Math.min(...innen), inTxt = innen.map(v => v.toFixed(1).replace('.', ',')).join(' × ');
+  if (inMin < 38.5) warn.push('Kein LED-Teelicht passt hinein: innen nur ' + inTxt + ' mm, ein LED-Teelicht braucht Ø 38 mm');
   // Bruecken ueber Fenstern in Waenden
   let br = 0;
   for (const w of WALLS) for (const g of G(w)) {
@@ -921,12 +1530,19 @@ function generate(Pin) {
     }
   }
   const hint = [];
+  if (dzFlach) hint.push('Dachmuster innen gibt es nur auf steilen Dachflächen (ab 45°), sonst hingen sie frei unter dem Dach');
+  if ([0, 1, 2, 3].some(k => P['eR' + k] > rMax + 1e-9)) hint.push('Eckradius auf ' + rMax.toFixed(1).replace('.', ',') + ' mm begrenzt, mehr erlaubt die Hausbreite nicht');
+  if (inMin >= 38.5 && inMin < 41) hint.push('LED-Teelicht passt knapp: innen ' + inTxt + ' mm bei Ø 38 mm');
   if (Object.values(groups).some(a => a.some(g => g.form === 'herz' && !g.steg)))
-    hint.push('Herz: Die Spitze oben zwischen den Bögen beginnt frei in der Luft, Bambu Studio meldet das als schwebend. Mit Sprossenkreuz bekommt das Herz einen Mittelsteg und druckt sauber');
+    hint.push('Herz: Die Spitze oben zwischen den Bögen beginnt frei in der Luft, Bambu Studio meldet das als schwebend. Mit einer senkrechten Sprosse in der Mitte (ungerade Zahl) bekommt das Herz einen Mittelsteg und druckt sauber');
   if (br) hint.push(br + (br > 1 ? ' Oberkanten' : ' Oberkante') + ' über 12 mm frei überbrückt: druckt meist sauber, Rundbogen oder Spitz vermeiden es');
   return {
     P, pos: new Float64Array(pos), idx: new Uint32Array(idx), cls: new Uint8Array(M.cls), warn, hint, door,
-    walls: Object.fromEntries(WALLS.map(w => { const F = OF[w].F; return [w, { O: F.O, eu: F.eu, ev: F.ev, n: F.n, S: F.S, uv: OF[w].uv, free: !!P.frei[w], items: lay[w] }]; })),
+    faces: Object.fromEntries(Object.keys(OF).filter(k => k !== 'bottom' && !OF[k].f.corner).map(k => {
+      const F = OF[k].F; let uS = 0, vS = 0; for (const [u, v] of OF[k].uv) { uS = Math.max(uS, u); vS = Math.max(vS, v); }
+      return [k, { O: F.O, eu: F.eu, ev: F.ev, n: F.n, S: F.S, uS, vS, uv: OF[k].uv, wall: !!F.wall, role: OF[k].f.role, side: OF[k].f.side, free: !!P.frei[k], items: lay[k] || [] }];
+    })),
+    chim: chimInfo, bt, deco: deco.map(d => ({ tag: d.tag, side: d.side, poly: d.poly, d: d.d, fz: d.fz })), rohre,
     info: { hoehe: zmax, innen, vol: V, vSoll, tris: idx.length / 3, offen: ck.open, doppelt: ck.bad, fehl: M.fail,
       dicht: ck.open === 0 && ck.bad === 0 && M.fail === 0, oeffnungen: Object.values(groups).reduce((s, a) => s + a.length, 0) }
   };
@@ -949,6 +1565,6 @@ function stl(r) {
   return buf;
 }
 
-const API = { DEF, PRESETS, WALLS, WNAME, FORMEN, normalize, generate, stl, triangulate, pip, dpoly };
+const API = { DEF, PRESETS, WALLS, WNAME, FACES, FORMEN, normalize, generate, stl, triangulate, pip, dpoly };
 if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.Lichthaus = API;
 })(typeof self !== 'undefined' ? self : this);

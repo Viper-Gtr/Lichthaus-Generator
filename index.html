@@ -39,6 +39,7 @@ canvas:active{cursor:grabbing}
 .tools button{background:color-mix(in srgb,var(--bg) 85%,transparent)}
 #edit[aria-pressed=true]{background:#4cc3ff;border-color:#4cc3ff;color:#06202f}
 #lamp[aria-pressed=true]{background:#ffcf73;border-color:#ffcf73;color:#2a1d00}
+#tlB[aria-pressed=true]{background:#ffe7b8;border-color:#ffe7b8;color:#2a1d00}
 #bar{display:grid;gap:4px;padding:10px max(14px,1.5vw);font-size:14px;border-top:1px solid var(--line)}
 #info{display:flex;flex-wrap:wrap;gap:2px 14px;color:var(--mut)}
 #info b{color:var(--ink);font-weight:600}
@@ -75,10 +76,27 @@ input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--acc)
 table.mx{border-collapse:collapse;margin-top:12px}
 .mx th{font:600 13px Inter,system-ui,sans-serif;color:var(--mut);padding:4px 6px;text-align:left;white-space:nowrap}
 .mx td{padding:3px}
-.mx input{width:64px;text-align:center;padding:0 4px}
-.tip{background:var(--soft);border-radius:12px;padding:14px 16px;margin-top:26px;font-size:15px}
-.tip h2{margin:0 0 6px}
+.mx input,.mx select{width:64px;text-align:center;padding:0 4px}
+.ets{display:flex;flex-wrap:wrap;gap:0 18px}
+.ets label.c{grid-column:auto;min-height:40px}
+.wide{grid-column:1/-1}
+.mini select{width:auto;padding:0 6px}
+.tip{background:var(--soft);border-radius:12px;padding:10px 16px 14px;font-size:15px}
 .tip p{margin:6px 0 0}
+#theme .moon,[data-theme=light] #theme .sun{display:none}
+[data-theme=light] #theme .moon{display:block}
+/* einklappbare Gliederung */
+.sec{border-top:1px solid var(--line)}
+.sec:last-child{border-bottom:1px solid var(--line)}
+.sec summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;cursor:pointer;list-style:none}
+.sec summary::-webkit-details-marker{display:none}
+.sec summary h2{margin:0}
+.sec summary::after{content:'';flex:none;width:9px;height:9px;margin-right:6px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:translateY(-3px) rotate(45deg);transition:transform .2s}
+.sec[open] summary::after{transform:translateY(2px) rotate(-135deg)}
+.sec .body{padding:2px 0 18px}
+.sec .body>.note:first-child{margin-top:0}
+.fold{justify-content:flex-end;margin:6px 0 8px}
+.fold button{min-height:36px;font-size:13px;padding:0 10px}
 @media(max-width:900px){
   body{display:block;height:auto}
   main{display:block}
@@ -94,6 +112,28 @@ table.mx{border-collapse:collapse;margin-top:12px}
   .editing #info{display:none}
   #panel{border:0;overflow:visible;padding:4px 12px 40px}
 }
+/* Handy quer: Haus links, Einstellungen rechts, beide nutzen die volle Hoehe */
+@media(orientation:landscape) and (max-height:560px){
+  body{display:flex;flex-direction:column;height:100vh;height:100dvh}
+  header{grid-template-columns:auto minmax(0,1fr) auto;gap:8px 12px;padding:6px 12px}
+  h1{font-size:18px}
+  #presets{order:0;grid-column:auto;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0;padding:0}
+  #presets::-webkit-scrollbar{display:none}
+  .pre{flex:none}
+  header button{min-height:40px}
+  .lg{display:none}
+  main{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(300px,1fr);flex:1;min-height:0}
+  #stage{position:static;height:auto;min-height:0;border-bottom:0}
+  #bar{max-height:45%;overflow:auto;padding:6px 12px;font-size:13px}
+  #edHint{display:none}
+  #bar input,#bar select,#bar button{min-height:36px}
+  .edrow{gap:4px 6px}
+  .mini input{width:56px}
+  .editing #info{display:none}
+  #warn{max-height:none}
+  #panel{overflow:auto;border-left:1px solid var(--line);padding:4px 12px 40px}
+  .tools{top:6px;right:6px}
+}
 @media(prefers-reduced-motion:reduce){#view{transition:none}}
 </style>
 </head>
@@ -102,17 +142,21 @@ table.mx{border-collapse:collapse;margin-top:12px}
   <h1>Licht<b>haus</b>-Generator</h1>
   <div class="row" id="presets" role="group" aria-label="Vorlagen"></div>
   <div class="row">
+    <button id="theme" class="ico" aria-pressed="false" aria-label="Helles Design" title="Hell oder dunkel"><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
     <button id="undo" class="ico" aria-label="Rückgängig" aria-keyshortcuts="Control+Z" title="Rückgängig (Strg+Z)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+    <button id="saveP" class="ico" aria-label="Einstellungen sichern" title="Einstellungen als Datei sichern"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h8V3"/><path d="M8 21v-7h8v7"/></svg></button>
+    <button id="loadB" class="ico" aria-label="Einstellungen laden" title="Einstellungen aus Datei laden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 17v-6"/><path d="m9 14 3-3 3 3"/></svg></button><input id="loadP" type="file" accept=".json,application/json" hidden>
     <button id="stl" class="pri" title="STL herunterladen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>STL<span class="lg">&nbsp;herunterladen</span></button>
   </div>
 </header>
 <main>
   <section id="stage" aria-label="3D-Vorschau">
     <div id="view" class="night">
-      <canvas id="cv" tabindex="0" aria-label="3D-Vorschau des Hauses. Drehen mit Ziehen oder Pfeiltasten, zoomen mit Mausrad, zwei Fingern oder Plus und Minus"></canvas>
+      <canvas id="cv" tabindex="0" aria-label="3D-Vorschau des Hauses. Drehen mit Ziehen oder Pfeiltasten, verschieben mit rechter Maustaste oder Umschalt und Pfeiltasten, zoomen mit Mausrad, zwei Fingern oder Plus und Minus"></canvas>
       <div class="tools">
-        <button id="edit" aria-pressed="false" aria-label="Bearbeiten" title="Fenster und Tür verschieben, hinzufügen oder löschen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span class="lg">Bearbeiten</span></button>
+        <button id="edit" aria-pressed="false" aria-label="Bearbeiten" title="Fenster, Tür, Kamin und Teelicht verschieben, in der Größe ändern, hinzufügen oder löschen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span class="lg">Bearbeiten</span></button>
         <button id="lamp" aria-pressed="true" title="Licht an oder aus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2V17h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"/></svg>Licht</button>
+        <button id="tlB" aria-pressed="true" aria-label="Teelicht" title="LED-Teelicht zeigen oder ausblenden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 14h12v6H6z"/><path d="M12 11v3"/><path d="M12 3c1.6 2.1 2.2 3.3 2.2 4.4a2.2 2.2 0 0 1-4.4 0c0-1.1.6-2.3 2.2-4.4z"/></svg><span class="lg">Teelicht</span></button>
         <button id="reset" class="ico" aria-label="Ansicht zurücksetzen" title="Ansicht zurücksetzen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
       </div>
     </div>
@@ -121,9 +165,10 @@ table.mx{border-collapse:collapse;margin-top:12px}
       <div id="ed" hidden>
         <div class="edrow">
           <b id="edT">Nichts ausgewählt</b>
-          <select id="eF" aria-label="Form der Öffnung"></select>
-          <label class="mini">B<input id="eB" type="number" min="2" max="200" step="0.5" inputmode="decimal" aria-label="Breite in mm"></label>
-          <label class="mini">H<input id="eH" type="number" min="2" max="230" step="0.5" inputmode="decimal" aria-label="Höhe in mm"></label>
+          <label class="mini" id="eTyL">Typ<select id="eTy" aria-label="Fenstertyp"><option value="a">A</option><option value="b">B</option></select></label>
+          <select id="eF" aria-label="Form"></select>
+          <label class="mini"><span id="eBl">B</span><input id="eB" type="number" min="2" max="200" step="0.5" inputmode="decimal" aria-label="Breite in mm"></label>
+          <label class="mini" id="eHL"><span id="eHl">H</span><input id="eH" type="number" min="2" max="230" step="0.5" inputmode="decimal" aria-label="Höhe in mm"></label>
           <button id="eDel" aria-label="Löschen" title="Löschen (Entf)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg><span class="lg">Löschen</span></button>
         </div>
         <p class="note" id="edHint"></p>
@@ -133,20 +178,17 @@ table.mx{border-collapse:collapse;margin-top:12px}
   </section>
   <aside id="panel">
     <p class="note" id="note">Vorlagen nach Fotos geschätzt, das Stadthaus ist 125 mm hoch.</p>
+    <div class="row fold"><button type="button" id="allOpen">Alle aufklappen</button><button type="button" id="allClose">Alle zuklappen</button></div>
     <div id="form"></div>
-    <section>
-      <h2>Einstellungen als Datei</h2>
-      <div class="row"><button id="saveP">Sichern</button><button id="loadB">Laden</button><input id="loadP" type="file" accept=".json,application/json" hidden></div>
-    </section>
-    <section>
-      <h2>Darstellung</h2>
-      <div class="row"><button id="theme" aria-pressed="false">Helles Design</button></div>
-    </section>
-    <div class="tip">
-      <h2>So druckst du es</h2>
+    <details class="sec" data-h="3D-Maus"><summary><h2>3D-Maus</h2></summary><div class="body">
+      <div class="row"><button id="sm" aria-pressed="false">3D-Maus verbinden</button></div>
+      <p class="note" id="smNote">Für eine 3Dconnexion SpaceMouse, in Chrome und Edge. Der Browser fragt einmal nach der Erlaubnis, danach verbindet sie sich bei jedem Besuch von selbst.</p>
+      <div class="ets" id="smInv"><span class="note wide">Richtung umkehren:</span><label class="c"><input type="checkbox" data-i="dreh">Drehen</label><label class="c"><input type="checkbox" data-i="kipp">Kippen</label><label class="c"><input type="checkbox" data-i="schieb">Verschieben</label><label class="c"><input type="checkbox" data-i="zoom">Zoomen</label></div>
+    </div></details>
+    <details class="sec" data-h="So druckst du es"><summary><h2>So druckst du es</h2></summary><div class="body"><div class="tip">
       <p>Aufrecht auf die offene Unterseite stellen, ohne Stützen. Lagenhöhe 0,2 mm, Wandlinien passend zur Wandstärke (1,6 mm = 4 Linien), so wird das Licht gleichmäßig. Weißes PLA leuchtet schön.</p>
       <p>Nur ein LED-Teelicht hineinstellen, keine echte Kerze: PLA wird ab etwa 55 °C weich.</p>
-    </div>
+    </div></div></details>
   </aside>
 </main>
 <div id="msg" role="status"></div>
@@ -156,12 +198,20 @@ table.mx{border-collapse:collapse;margin-top:12px}
 const L = window.Lichthaus, $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (v, d = 1) => v.toFixed(d).replace('.', ',');
+const DMODE = [['aus', 'aus'], ['aussen', 'außen als Relief'], ['innen', 'innen als Schatten']];
+const BRT = [['aus', 'keine'], ['h', 'waagrecht'], ['v', 'senkrecht mit Fuge'], ['vs', 'senkrecht gestaffelt']];
 const FORMS = [['rect', 'Rechteck'], ['bogen', 'Rundbogen'], ['spitz', 'Spitzbogen'], ['rund', 'Rund'], ['herz', 'Herz'], ['stern', 'Stern']];
 const SEC = [
   { h: 'Maße', f: [
     { k: 'W', l: 'Breite (mm)', r: [20, 250, 1] }, { k: 'D', l: 'Tiefe (mm)', r: [20, 250, 1] },
     { k: 'H', l: 'Traufhöhe (mm)', r: [10, 240, 1] }, { k: 'etagen', l: 'Stockwerke', r: [1, 6, 1] },
     { k: 'wand', l: 'Wandstärke', o: [[0.8, '0,8 mm · 2 Linien'], [1.2, '1,2 mm · 3 Linien'], [1.6, '1,6 mm · 4 Linien'], [2, '2,0 mm · 5 Linien']] }] },
+  { h: 'Runde Ecken', f: [
+    { k: 'eAll', l: 'Alle Ecken (mm)', r: [0, 60, 0.5] },
+    { k: 'eR0', l: 'Vorn links (mm)', r: [0, 60, 0.5] }, { k: 'eR1', l: 'Vorn rechts (mm)', r: [0, 60, 0.5] },
+    { k: 'eR3', l: 'Hinten links (mm)', r: [0, 60, 0.5] }, { k: 'eR2', l: 'Hinten rechts (mm)', r: [0, 60, 0.5] },
+    { k: 'dR', l: 'Dachkanten (mm)', r: [0, 30, 0.5], v: P => P.dach !== 'flach' }],
+    note: 'Radius der senkrechten Hauskanten, 0 = eckig. Dachkanten rundet Traufe, Ortgang, First und Grate. Runde Ecken fährt der Drucker ohne harten Richtungswechsel, das gibt sauberere Kanten. Innen bleibt die Wand gleich dick.' },
   { h: 'Dach', f: [
     { k: 'dach', l: 'Dachform', o: [['sattel', 'Satteldach'], ['walm', 'Walmdach'], ['kruppel', 'Krüppelwalmdach'], ['mansard', 'Mansarddach'], ['pult', 'Pultdach'], ['flach', 'Flachdach']] },
     { k: 'neig', l: 'Neigung (°)', r: [10, 80, 1], v: P => P.dach !== 'flach' },
@@ -172,20 +222,26 @@ const SEC = [
   { h: 'Fenster', mx: 1, f: [
     { k: 'fForm', l: 'Form', o: FORMS }, { k: 'fB', l: 'Breite (mm)', r: [2, 200, 0.5] },
     { k: 'fH', l: 'Höhe (mm)', r: [2, 200, 0.5], v: P => P.fForm !== 'rund' },
-    { k: 'sV', l: 'Sprossen senkrecht', r: [0, 8, 1], v: P => !['herz', 'stern'].includes(P.fForm) },
-    { k: 'sH', l: 'Sprossen waagerecht', r: [0, 8, 1], v: P => !['herz', 'stern'].includes(P.fForm) },
-    { k: 'steg', l: 'Stegbreite (mm)', r: [0.8, 10, 0.2] }, { k: 'fLage', l: 'Höhe in der Etage (%)', r: [10, 90, 1] }] },
+    { k: 'sV', l: 'Sprossen senkrecht', r: [0, 8, 1] },
+    { k: 'sH', l: 'Sprossen waagerecht', r: [0, 8, 1] },
+    { k: 'steg', l: 'Stegbreite (mm)', r: [0.8, 10, 0.2] }, { k: 'fLage', l: 'Höhe in der Etage (%)', r: [10, 90, 1] }],
+    note: 'Form und Größe oben sind Fenstertyp A. In der Zeile „Typ“ wählst du je Stockwerk A oder B, beim Bearbeiten auch je Fenster.' },
+  { h: 'Fenstertyp B', f: [
+    { k: 'f2Form', l: 'Form', o: FORMS }, { k: 'f2B', l: 'Breite (mm)', r: [2, 200, 0.5] },
+    { k: 'f2H', l: 'Höhe (mm)', r: [2, 200, 0.5], v: P => P.f2Form !== 'rund' },
+    { k: 's2V', l: 'Sprossen senkrecht', r: [0, 8, 1], v: P => !['herz', 'stern'].includes(P.f2Form) },
+    { k: 's2H', l: 'Sprossen waagerecht', r: [0, 8, 1], v: P => !['herz', 'stern'].includes(P.f2Form) }] },
   { h: 'Giebelmotiv', f: [
     { k: 'gForm', l: 'Form', o: FORMS }, { k: 'gB', l: 'Breite (mm)', r: [2, 200, 0.5] },
     { k: 'gH', l: 'Höhe (mm)', r: [2, 200, 0.5], v: P => P.gForm !== 'rund' },
     { k: 'gLage', l: 'Höhe im Giebel (%)', r: [5, 95, 1] },
-    { k: 'gKreuz', l: 'Sprossenkreuz (beim Herz ein Mittelsteg)', c: 1, v: P => P.gForm !== 'stern' }], note: 'Die Anzahl je Giebel steht oben in der Spalte „Giebel“.' },
+    { k: 'gsV', l: 'Sprossen senkrecht', r: [0, 6, 1] }, { k: 'gsH', l: 'Sprossen waagerecht', r: [0, 6, 1] }], note: 'Die Anzahl je Giebel steht oben in der Spalte „Giebel“.' },
   { h: 'Tür', f: [
     { k: 'tuer', l: 'Wand', o: [['front', 'vorn'], ['back', 'hinten'], ['left', 'links'], ['right', 'rechts'], ['keine', 'keine Tür']] },
     { k: 'tForm', l: 'Form', o: FORMS.slice(0, 3), v: P => P.tuer !== 'keine' },
     { k: 'tB', l: 'Breite (mm)', r: [4, 200, 0.5], v: P => P.tuer !== 'keine' }, { k: 'tH', l: 'Höhe (mm)', r: [4, 230, 0.5], v: P => P.tuer !== 'keine' },
     { k: 'tVers', l: 'Versatz aus der Mitte (mm)', r: [-200, 200, 0.5], v: P => P.tuer !== 'keine' }] },
-  { h: 'Dachfenster', v: P => P.dach !== 'flach', f: [
+  { h: 'Dachfenster', x: 'dfx', v: P => P.dach !== 'flach', f: [
     { k: 'dfN', l: 'Anzahl je Dachseite', r: [0, 8, 1] }, { k: 'dfB', l: 'Breite (mm)', r: [2, 100, 0.5] },
     { k: 'dfH', l: 'Höhe (mm)', r: [2, 100, 0.5] }, { k: 'dfLage', l: 'Lage am Hang (%)', r: [5, 95, 1] },
     { k: 'dfKreuz', l: 'Sprossenkreuz', c: 1 }] },
@@ -195,11 +251,53 @@ const SEC = [
     { k: 'kU', l: 'Lage entlang (%)', r: [0, 100, 1], v: P => P.kamin !== 'kein' }, { k: 'kV', l: 'Lage am Hang (%)', r: [0, 100, 1], v: P => P.kamin !== 'kein' },
     { k: 'kGr', l: 'Größe (mm)', r: [3, 60, 0.5], v: P => P.kamin !== 'kein' }, { k: 'kH', l: 'Höhe über Dach (mm)', r: [1, 100, 0.5], v: P => P.kamin !== 'kein' },
     { k: 'kWand', l: 'Wand (mm)', r: [0.8, 5, 0.1], v: P => P.kamin !== 'kein' && P.kHohl },
-    { k: 'kHohl', l: 'Hohl und nach innen offen', c: 1, v: P => P.kamin !== 'kein' }] },
+    { k: 'kHut', l: 'Abschluss oben', o: [['flach', 'flach'], ['spitz', 'Spitze']], v: P => P.kamin !== 'kein' },
+    { k: 'kSpH', l: 'Höhe der Spitze (mm)', r: [1, 60, 0.5], v: P => P.kamin !== 'kein' && P.kHut === 'spitz' },
+    { k: 'kHohl', l: 'Hohl und nach innen offen', c: 1, v: P => P.kamin !== 'kein' }],
+    note: 'Die Spitze ist beim eckigen Kamin eine Pyramide, beim runden ein Kegel. Beim Bearbeiten lässt sich der Kamin auf dem Dach verschieben.' },
   { h: 'Lochreihe unten', f: [
     { k: 'loch', l: 'Lochreihe am Sockel', c: 1 },
     { k: 'lD', l: 'Lochdurchmesser (mm)', r: [1, 10, 0.1], v: P => P.loch }, { k: 'lA', l: 'Abstand (mm)', r: [2, 30, 0.5], v: P => P.loch },
     { k: 'lH', l: 'Höhe (mm)', r: [1, 50, 0.5], v: P => P.loch }] },
+  { h: 'Boden und LED-Teelicht', f: [
+    { k: 'boden', l: 'Boden mit rundem Ausschnitt für das Teelicht', c: 1 },
+    { k: 'bodenS', l: 'Bodenstärke (mm)', r: [0.8, 4, 0.1], v: P => P.boden },
+    { k: 'tlD', l: 'Ausschnitt Ø (mm)', r: [10, 80, 0.5], v: P => P.boden },
+    { k: 'tlX', l: 'Versatz nach rechts (mm)', r: [-150, 150, 0.5], v: P => P.boden || P.tlZeig },
+    { k: 'tlY', l: 'Versatz nach hinten (mm)', r: [-150, 150, 0.5], v: P => P.boden || P.tlZeig },
+    { k: 'tlZeig', l: 'LED-Teelicht in der Vorschau zeigen', c: 1 }],
+    note: 'Nur für LED-Teelichter (meist Ø 38 mm), nie für echte Kerzen: PLA wird ab etwa 55 °C weich. Den Ausschnitt etwa 1 mm größer machen als dein Teelicht. Beim Bearbeiten lässt sich das Teelicht verschieben, der Ausschnitt wandert mit.' },
+  { h: 'Details', f: [
+    { k: 'fw', l: 'Fachwerk', o: DMODE },
+    { k: 'fwE', l: 'Fachwerk in', e: 1, v: P => P.fw !== 'aus' },
+    { k: 'fwB', l: 'Balkenbreite (mm)', r: [0.8, 6, 0.1], v: P => P.fw !== 'aus' },
+    { k: 'fwA', l: 'Ständerabstand (mm)', r: [5, 40, 0.5], v: P => P.fw !== 'aus' },
+    { k: 'fwS', l: 'Streben in freien Feldern', c: 1, v: P => P.fw !== 'aus' },
+    { k: 'fwG', l: 'Fachwerk im Giebel', c: 1, v: P => P.fw !== 'aus' && P.dach !== 'flach' },
+    { k: 'zg', l: 'Ziegelsteine', o: DMODE },
+    { k: 'zgE', l: 'Ziegel in', e: 1, v: P => P.zg !== 'aus' },
+    { k: 'zgL', l: 'Ziegellänge (mm)', r: [2.5, 20, 0.1], v: P => P.zg !== 'aus' },
+    { k: 'zgH', l: 'Ziegelhöhe (mm)', r: [1, 8, 0.1], v: P => P.zg !== 'aus' },
+    { k: 'zgF', l: 'Fuge (mm)', r: [0.4, 2, 0.1], v: P => P.zg !== 'aus' },
+    { k: 'br', l: 'Holzbretter', o: DMODE },
+    { k: 'brT', l: 'Bretter je Stockwerk', es: BRT, v: P => P.br !== 'aus' },
+    { k: 'brG', l: 'Bretter im Giebel', o: BRT, v: P => P.br !== 'aus' && P.dach !== 'flach' },
+    { k: 'brB', l: 'Brettbreite (mm)', r: [1.5, 15, 0.1], v: P => P.br !== 'aus' },
+    { k: 'brL', l: 'Brettlänge waagrecht (mm)', r: [4, 80, 1], v: P => P.br !== 'aus' },
+    { k: 'brF', l: 'Fuge (mm)', r: [0.2, 2, 0.1], v: P => P.br !== 'aus' },
+    { k: 'dz', l: 'Dachmuster', o: DMODE },
+    { k: 'dzArt', l: 'Art', o: [['ziegel', 'Dachziegel'], ['schindel', 'Schindeln (Biberschwanz)'], ['rilleH', 'Rillen waagrecht'], ['rilleV', 'Rillen senkrecht']], v: P => P.dz !== 'aus' },
+    { k: 'dzB', l: 'Breite (mm)', r: [1.5, 20, 0.1], v: P => P.dz !== 'aus' && P.dzArt !== 'rilleH' },
+    { k: 'dzH', l: 'Höhe (mm)', r: [1, 15, 0.1], v: P => P.dz !== 'aus' && P.dzArt !== 'rilleV' },
+    { k: 'dzF', l: 'Fuge (mm)', r: [0.4, 3, 0.1], v: P => P.dz !== 'aus' },
+    { k: 'sturz', l: 'Stürze über Fenstern und Tür', o: DMODE },
+    { k: 'kasten', l: 'Blumenkästen unter Fenstern', o: DMODE },
+    { k: 'rT', l: 'Relieftiefe (mm)', r: [0.4, 3, 0.1], v: P => P.fw !== 'aus' || P.zg !== 'aus' || P.br !== 'aus' || P.dz !== 'aus' || P.sturz !== 'aus' || P.kasten !== 'aus' },
+    { k: 'treppe', l: 'Treppenstufen vor der Tür', c: 1, v: P => P.tuer !== 'keine' },
+    { k: 'rinne', l: 'Dachrinne', c: 1 },
+    { k: 'rohr', l: 'Fallrohr', c: 1, v: P => P.rinne },
+    { k: 'rohrU', l: 'Fallrohr Position (%)', r: [0, 100, 1], v: P => P.rinne && P.rohr }],
+    note: 'Das Fachwerk richtet sich nach den Fenstern: Ständer an den Ecken und neben jeder Öffnung, Riegel auf Brüstungs- und Sturzhöhe rund ums Haus, Streben in den freien Feldern. Verschiebst du ein Fenster, wandert das Fachwerk mit. Ziegel und Dachmuster sind flacher als die Balken, Ziegel füllen im Fachwerk die Felder. Waagrechte Bretter liegen als Stülpschalung übereinander (unten dick, oben dünn) mit zufälligen Stößen; senkrechte mit Fuge oder gestaffelt (vorn, hinten, vorn …). Außen: erhabenes Relief. Innen: die Wand wird dort dicker und zeichnet sich bei Licht als Schatten ab, außen bleibt sie glatt; die Vorschau zeigt ihn im Lichtmodus, berechnet aus der Materialdicke. Alle Details sind oben und unten 45° angeschrägt und drucken ohne Stützen; schmale Teile werden dafür flacher, unter dem Dach hängen sie lotrecht. Mit Treppe oder Boden beginnt die Tür über einer Schwelle.' },
   { h: 'Abstände', f: [
     { k: 'rand', l: 'Rand zur Hausecke (mm)', r: [0.8, 10, 0.1] }, { k: 'abst', l: 'Abstand zwischen Öffnungen (mm)', r: [0.8, 10, 0.1] }] }
 ];
@@ -214,8 +312,12 @@ const store = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catc
 const push = (force) => { const now = Date.now(); if (force || now - lastPush > 900) { hist.push(JSON.stringify(P)); if (hist.length > 100) hist.shift(); } lastPush = now; };
 
 /* Formular */
+const ets = k => P[k].map((on, i) => `<label class="c"><input type="checkbox" id="fe-${k}-${i}">${i ? i + '. OG' : 'EG'}</label>`).join('');
+const ess = (k, o) => P[k].map((x, i) => `<label class="f"><span>${i ? i + '. OG' : 'EG'}</span><select id="fs-${k}-${i}">${o.map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join('')}</select></label>`).join('');
 const field = f => {
   const id = 'f-' + f.k;
+  if (f.es) return `<div class="f wide" id="w-${f.k}"><span class="note">${esc(f.l)}</span><div class="ets" id="ets-${f.k}">${ess(f.k, f.es)}</div></div>`;
+  if (f.e) return `<div class="f wide" id="w-${f.k}"><span class="note">${esc(f.l)}</span><div class="ets" id="ets-${f.k}">${ets(f.k)}</div></div>`;
   if (f.c) return `<label class="c" id="w-${f.k}"><input type="checkbox" id="${id}">${esc(f.l)}</label>`;
   const inp = f.o ? `<select id="${id}">${f.o.map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join('')}</select>`
     : `<input type="number" id="${id}" min="${f.r[0]}" max="${f.r[1]}" step="${f.r[2]}" inputmode="decimal">`;
@@ -224,20 +326,40 @@ const field = f => {
 function matrix() {
   const n = P.etagen;
   return `<div class="scroll"><table class="mx"><tr><th>Fenster je Wand</th>${Array.from({ length: n }, (_, e) => `<th>${e ? e + '. OG' : 'EG'}</th>`).join('')}<th>Giebel</th></tr>` +
+    `<tr><th>Typ</th>${P.fTyp.map((t, e) => `<td><select id="t-${e}" aria-label="Fenstertyp ${e ? e + '. OG' : 'EG'}"><option value="a">A</option><option value="b">B</option></select></td>`).join('')}<td></td></tr>` +
     L.WALLS.map(w => P.frei[w] ? `<tr><th>${L.WNAME[w]}</th><td colspan="${n + 1}" class="frei">frei belegt<button type="button" class="auto" data-w="${w}">Wieder automatisch</button></td></tr>` : `<tr><th>${L.WNAME[w]}</th>${P.win[w].map((v, e) => `<td><input type="number" min="0" max="12" step="1" id="m-${w}-${e}" aria-label="${L.WNAME[w]} ${e ? e + '. OG' : 'EG'}"></td>`).join('')}<td><input type="number" min="0" max="6" step="1" id="g-${w}" aria-label="${L.WNAME[w]} Giebel"></td></tr>`).join('') + '</table></div>' +
     (L.WALLS.some(w => P.frei[w]) ? '<p class="note">Frei belegte Wände folgen nicht der Tabelle. Form und Größe kommen weiter von hier, außer du hast sie beim Bearbeiten für ein Fenster geändert.</p>' : '');
 }
+// welche Bereiche offen sind, bleibt gespeichert
+const AUF_KEY = 'lichthaus.auf';
+let AUF = new Set(['Maße', 'Dach', 'Fenster']);
+try { const a = JSON.parse(localStorage.getItem(AUF_KEY)); if (Array.isArray(a)) AUF = new Set(a); } catch (e) { }
+const saveAuf = () => { try { localStorage.setItem(AUF_KEY, JSON.stringify([...AUF])); } catch (e) { } };
+$('#panel').addEventListener('toggle', e => { const d = e.target; if (!d.classList || !d.classList.contains('sec')) return; if (d.open) AUF.add(d.dataset.h); else AUF.delete(d.dataset.h); saveAuf(); }, true);
+const allSec = on => { document.querySelectorAll('#panel .sec').forEach(d => { d.open = on; }); };
+$('#allOpen').addEventListener('click', () => allSec(true));
+$('#allClose').addEventListener('click', () => allSec(false));
+document.querySelectorAll('#panel .sec').forEach(d => { if (AUF.has(d.dataset.h)) d.open = true; });
 function renderForm() {
   sel = null;
-  $('#form').innerHTML = SEC.map((s, i) => `<section id="s-${i}"><h2>${esc(s.h)}</h2><div class="grid">${s.f.map(field).join('')}</div>${s.mx ? '<div id="mx">' + matrix() + '</div>' : ''}${s.note ? `<p class="note">${esc(s.note)}</p>` : ''}</section>`).join('');
+  $('#form').innerHTML = SEC.map((s, i) => `<details class="sec" id="s-${i}" data-h="${esc(s.h)}"${AUF.has(s.h) ? ' open' : ''}><summary><h2>${esc(s.h)}</h2></summary><div class="body"><div class="grid">${s.f.map(field).join('')}</div>${s.mx ? '<div id="mx">' + matrix() + '</div>' : ''}${s.x ? `<div id="${s.x}"></div>` : ''}${s.note ? `<p class="note">${esc(s.note)}</p>` : ''}</div></details>`).join('');
   fill();
 }
 function fill() {
-  for (const f of ALL) { const el = $('#f-' + f.k); if (f.c) el.checked = !!P[f.k]; else el.value = P[f.k]; }
+  for (const f of ALL) {
+    if (f.e) { P[f.k].forEach((on, i) => { const el = $('#fe-' + f.k + '-' + i); if (el) el.checked = on; }); continue; }
+    if (f.es) { P[f.k].forEach((x, i) => { const el = $('#fs-' + f.k + '-' + i); if (el) el.value = x; }); continue; }
+    const el = $('#f-' + f.k);
+    if (f.k === 'eAll') { const a = [0, 1, 2, 3].map(i => P['eR' + i]); if (document.activeElement !== el) el.value = a.every(x => x === a[0]) ? a[0] : ''; continue; }
+    if (f.c) el.checked = !!P[f.k]; else el.value = P[f.k];
+  }
   for (const w of L.WALLS) { P.win[w].forEach((v, e) => { const el = $(`#m-${w}-${e}`); if (el) el.value = v; }); const g = $('#g-' + w); if (g) g.value = P.gab[w]; }
+  P.fTyp.forEach((t, e) => { const el = $('#t-' + e); if (el) el.value = t; });
+  const dx = $('#dfx'); if (dx) dx.innerHTML = ['R0', 'R1', 'R2', 'R3'].some(k => P.frei[k]) ? '<p class="note">Die Dachfenster sind frei belegt, die Anzahl oben gilt dort nicht mehr. <button type="button" class="auto" data-w="R">Wieder automatisch</button></p>' : '';
   vis();
 }
 function vis() {
+  $('#tlB').setAttribute('aria-pressed', !!P.tlZeig);
   SEC.forEach((s, i) => { $('#s-' + i).hidden = s.v ? !s.v(P) : false; });
   for (const f of ALL) $('#w-' + f.k).hidden = f.v ? !f.v(P) : false;
   const ks = $('#f-kSeite'), lab = P.first === 'x' ? ['vorn', 'hinten'] : ['links', 'rechts'];
@@ -246,13 +368,17 @@ function vis() {
 }
 $('#form').addEventListener('click', e => {
   const b = e.target.closest('.auto'); if (!b) return;
-  push(true); P.frei[b.dataset.w] = null; if (sel && sel.w === b.dataset.w) sel = null;
+  push(true);
+  for (const k of b.dataset.w === 'R' ? ['R0', 'R1', 'R2', 'R3'] : [b.dataset.w]) { P.frei[k] = null; if (sel && sel.w === k) sel = null; }
   $('#mx').innerHTML = matrix(); fill(); preset = null; store(); schedule();
 });
 $('#form').addEventListener('input', e => {
   const el = e.target, id = el.id;
   let m;
-  if ((m = id.match(/^m-(\w+)-(\d+)$/)) || (m = id.match(/^g-(\w+)$/))) {
+  if ((m = id.match(/^t-(\d+)$/))) { push(); P.fTyp[+m[1]] = el.value === 'b' ? 'b' : 'a'; }
+  else if ((m = id.match(/^fe-(\w+)-(\d+)$/))) { push(); P[m[1]][+m[2]] = el.checked; }
+  else if ((m = id.match(/^fs-(\w+)-(\d+)$/))) { push(); P[m[1]][+m[2]] = el.value; }
+  else if ((m = id.match(/^m-(\w+)-(\d+)$/)) || (m = id.match(/^g-(\w+)$/))) {
     if (el.value === '') return;
     push(); const v = Math.max(0, Math.round(+el.value) || 0);
     if (m[2] !== undefined) P.win[m[1]][+m[2]] = v; else P.gab[m[1]] = v;
@@ -262,8 +388,10 @@ $('#form').addEventListener('input', e => {
     if (f.c) v = el.checked;
     else if (f.o) v = typeof f.o[0][0] === 'number' ? +el.value : el.value;
     else { if (el.value === '' || !isFinite(+el.value)) return; v = +el.value; }
-    push(); P[k] = v;
-    if (k === 'etagen') { const n = L.normalize(P); P.win = n.win; $('#mx').innerHTML = matrix(); fill(); }
+    push();
+    if (k === 'eAll') { for (let i = 0; i < 4; i++) P['eR' + i] = v; fill(); } else P[k] = v;
+    if (/^eR\d$/.test(k)) fill();
+    if (k === 'etagen') { const n = L.normalize(P); P.win = n.win; P.fTyp = n.fTyp; P.fwE = n.fwE; P.zgE = n.zgE; P.brT = n.brT; $('#mx').innerHTML = matrix(); for (const k of ['fwE', 'zgE']) $('#ets-' + k).innerHTML = ets(k); $('#ets-brT').innerHTML = ess('brT', BRT); fill(); }
   } else return;
   preset = null; vis(); store(); schedule();
 });
@@ -295,7 +423,7 @@ function hints(ws, hs) {
   $('#warn').innerHTML = ws.map(w => `<li class="w">${esc(w)}</li>`).join('') + hs.map(w => `<li class="h">${esc(w)}</li>`).join('');
 }
 $('#hw').open = !matchMedia('(max-width:900px)').matches;
-$('#note').textContent += matchMedia('(pointer:coarse)').matches ? ' Ein Finger dreht das Haus, zwei Finger zoomen.' : ' Ziehen dreht das Haus, das Mausrad zoomt.';
+$('#note').textContent += matchMedia('(pointer:coarse)').matches ? ' Ein Finger dreht das Haus, zwei Finger zoomen und verschieben.' : ' Ziehen dreht das Haus, mit rechter Maustaste oder Umschalt verschiebst du es, das Mausrad zoomt.';
 
 /* Speichern */
 let DL = null;
@@ -333,22 +461,29 @@ const V = {
   cr: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
   n: a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }
 };
-const cam = { yaw: -0.62, pitch: 0.32, zoom: 1, ctr: [0, 0, 0], R: 100 };
-let glow = true, nVert = 0, prog, buf, ovBuf, ovN = 0;
+const cam = { yaw: -0.62, pitch: 0.32, zoom: 1, ctr: [0, 0, 0], off: [0, 0, 0], R: 100 };
+let glow = true, nVert = 0, prog, buf, ovBuf, ovN = 0, gdBuf, gdN = 0, tlBuf, tlN = 0, decBuf, decN = 0;
 if (!gl) $('#info').textContent = 'Dieser Browser zeigt kein WebGL. Die STL lässt sich trotzdem herunterladen.';
 else {
   const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; };
   prog = gl.createProgram();
   gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec3 p;attribute vec3 n;attribute float c;uniform mat4 M;varying vec3 N;varying float C;varying vec3 Q;void main(){N=n;C=c;Q=p;gl_Position=M*vec4(p,1.0);}'));
-  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, `precision mediump float;varying vec3 N;varying float C;varying vec3 Q;uniform float G;uniform vec3 K;uniform float R;
-void main(){vec3 n=normalize(N);vec3 l1=normalize(vec3(-0.55,-0.85,0.9));vec3 l2=normalize(vec3(0.8,0.35,0.35));
-if(C>3.5){vec3 k=C<4.5?vec3(0.3,0.8,1.0):(C<5.5?vec3(1.0,0.28,0.32):(G>0.5?vec3(1.0):vec3(0.12,0.13,0.17)));gl_FragColor=vec4(k,C>5.5?0.75:1.0);return;}
-if(C>2.5){float d=length(Q.xy-K.xy)/R;float a=(1.0-smoothstep(0.35,1.5,d));gl_FragColor=G>0.5?vec4(1.0,0.74,0.38,a*0.5*exp(-d*d*1.6)):vec4(0.0,0.0,0.0,a*0.12);return;}
-float l=max(dot(n,l1),0.0)*0.62+max(dot(n,l2),0.0)*0.22+0.24;vec3 b=vec3(0.97,0.96,0.93)*l;
-if(G>0.5){b=(C>0.5&&C<1.5)?vec3(1.0,0.8,0.46)*(0.82+0.25*max(dot(n,l1),0.0)):vec3(0.5,0.4,0.31)*l+vec3(0.12,0.07,0.025);}
+  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, `precision mediump float;varying vec3 N;varying float C;varying vec3 Q;uniform float G;uniform vec3 K;uniform float R;uniform float A;uniform float T;uniform float Tw;uniform float Rt;
+void main(){vec3 n=normalize(N);
+if(C>9.5&&C<10.5){gl_FragColor=vec4(0.02,0.01,0.0,1.0-exp(-0.75*N.x));return;}
+float c=C;float th=Tw;if(C>11.5&&C<12.5)c=1.0;else if(C>10.5&&C<11.5){c=0.0;th=Tw+Rt;}vec3 l1=normalize(vec3(-0.55,-0.85,0.9));vec3 l2=normalize(vec3(0.8,0.35,0.35));
+float l=max(dot(n,l1),0.0)*0.62+max(dot(n,l2),0.0)*0.22+0.24;
+if(c>8.5){gl_FragColor=vec4(1.0,0.82,0.45,A);return;}
+if(c>7.5){vec3 k=G>0.5?vec3(1.0,0.86,0.62)*(0.55+0.45*max(n.z,0.0)):vec3(0.94,0.93,0.9)*l;if(T>0.5)k=mix(k,vec3(0.3,0.8,1.0),0.6);gl_FragColor=vec4(k,A);return;}
+if(c>6.5){gl_FragColor=vec4(1.0,0.35,0.8,0.95);return;}
+if(c>3.5){vec3 k=c<4.5?vec3(0.3,0.8,1.0):(c<5.5?vec3(1.0,0.28,0.32):(G>0.5?vec3(1.0):vec3(0.12,0.13,0.17)));gl_FragColor=vec4(k,c>5.5?0.75:1.0);return;}
+if(c>2.5){float d=length(Q.xy-K.xy)/R;float a=(1.0-smoothstep(0.35,1.5,d));gl_FragColor=G>0.5?vec4(1.0,0.74,0.38,a*0.5*exp(-d*d*1.6)):vec4(0.0,0.0,0.0,a*0.12);return;}
+vec3 b=vec3(0.97,0.96,0.93)*l;
+if(G>0.5){float d=length(Q-K)/R;float tr=clamp(exp(-0.75*th)*2.2,0.02,1.0);
+b=(c>0.5&&c<1.5)?vec3(1.0,0.8,0.46)*(0.82+0.25*max(dot(n,l1),0.0))*(0.72+0.42*exp(-d*d*1.8)):vec3(0.5,0.4,0.31)*l*0.4+vec3(0.05,0.03,0.01)+vec3(1.0,0.7,0.38)*tr*(0.42+0.7*exp(-d*d*1.8));}
 gl_FragColor=vec4(b,1.0);}`));
   gl.linkProgram(prog); gl.useProgram(prog);
-  buf = gl.createBuffer(); ovBuf = gl.createBuffer();
+  buf = gl.createBuffer(); ovBuf = gl.createBuffer(); gdBuf = gl.createBuffer(); tlBuf = gl.createBuffer(); decBuf = gl.createBuffer();
   gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 }
 function upload(r, fit) {
@@ -364,10 +499,43 @@ function upload(r, fit) {
   for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) { a.set([cx + x * g, cy + y * g, -0.05, 0, 0, 1, 3], o); o += 7; }
   nVert = n * 3 + 6;
   gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, a, gl.STATIC_DRAW);
-  cam.ctr = [cx, cy, z1 * 0.5]; cam.R = Math.max(x1 - x0, y1 - y0) * 0.9;
-  cam.r = Math.hypot(x1 - x0, y1 - y0, z1) / 2;
-  if (fit) cam.zoom = 1;
+  // waehrend des Ziehens bleibt die Ansicht stehen, sonst laeuft das Teil dem Finger davon
+  if (fit || !(gest && gest.mv)) { cam.ctr = [cx, cy, z1 * 0.5]; cam.R = Math.max(x1 - x0, y1 - y0) * 0.9; cam.r = Math.hypot(x1 - x0, y1 - y0, z1) / 2; }
+  if (fit) { cam.zoom = 1; cam.off = [0, 0, 0]; }
+  const t = r.P.tlZeig ? tlMesh(r) : new Float32Array(0), dm = decMesh(r);
+  tlN = t.length / 7; gl.bindBuffer(gl.ARRAY_BUFFER, tlBuf); gl.bufferData(gl.ARRAY_BUFFER, t, gl.DYNAMIC_DRAW);
+  decN = dm.length / 7; gl.bindBuffer(gl.ARRAY_BUFFER, decBuf); gl.bufferData(gl.ARRAY_BUFFER, dm, gl.DYNAMIC_DRAW);
   overlay(); draw();
+}
+// LED-Teelicht: Ø 38 × 16 mm mit kleiner Flamme
+function tlMesh(r) {
+  const a = [], c = tlPos(r), R = 19, h = 16, n = 36, m = 14;
+  const at = (x, y, z) => [c[0] + x, c[1] + y, c[2] + z];
+  const tri = (A, B, C, N, k) => { for (const p of [A, B, C]) a.push(p[0], p[1], p[2], N[0], N[1], N[2], k); };
+  for (let i = 0; i < n; i++) {
+    const a0 = 2 * Math.PI * i / n, a1 = 2 * Math.PI * (i + 1) / n, x0 = Math.cos(a0), y0 = Math.sin(a0), x1 = Math.cos(a1), y1 = Math.sin(a1), N = [Math.cos((a0 + a1) / 2), Math.sin((a0 + a1) / 2), 0];
+    tri(at(R * x0, R * y0, 0), at(R * x1, R * y1, 0), at(R * x1, R * y1, h), N, 8); tri(at(R * x0, R * y0, 0), at(R * x1, R * y1, h), at(R * x0, R * y0, h), N, 8);
+    tri(at(0, 0, h), at(R * x0, R * y0, h), at(R * x1, R * y1, h), [0, 0, 1], 8);
+  }
+  const f = [[0.6, h], [2.6, h + 2.8], [0, h + 9]];
+  for (let i = 0; i < m; i++) {
+    const a0 = 2 * Math.PI * i / m, a1 = 2 * Math.PI * (i + 1) / m;
+    for (let j = 0; j < 2; j++) {
+      const [ra, za] = f[j], [rb, zb] = f[j + 1], A = at(ra * Math.cos(a0), ra * Math.sin(a0), za), B = at(ra * Math.cos(a1), ra * Math.sin(a1), za), C = at(rb * Math.cos(a1), rb * Math.sin(a1), zb), D = at(rb * Math.cos(a0), rb * Math.sin(a0), zb);
+      tri(A, B, C, [0, 0, 1], 9); tri(A, C, D, [0, 0, 1], 9);
+    }
+  }
+  return new Float32Array(a);
+}
+// Details innen: als dunkle Flaechen auf der Aussenwand, so wie sie bei Licht als Schatten erscheinen
+function decMesh(r) {
+  const a = [];
+  for (const d of r.deco) {
+    const W = d.side === 'in' && r.faces[d.tag]; if (!W) continue;
+    const at = p => [W.O[0] + p[0] * W.eu[0] + p[1] * W.ev[0] + 0.12 * W.n[0], W.O[1] + p[0] * W.eu[1] + p[1] * W.ev[1] + 0.12 * W.n[1], W.O[2] + p[0] * W.eu[2] + p[1] * W.ev[2] + 0.12 * W.n[2]];
+    for (let i = 1; i + 1 < d.poly.length; i++) for (const k of [0, i, i + 1]) { const q = at(d.poly[k]); a.push(q[0], q[1], q[2], d.fz ? d.fz[k] : d.d, 0, 0, 10); }
+  }
+  return new Float32Array(a);
 }
 function attribs() { for (const [nm, sz, off] of [['p', 3, 0], ['n', 3, 12], ['c', 1, 24]]) { const l = gl.getAttribLocation(prog, nm); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, sz, gl.FLOAT, false, 28, off); } }
 function draw() {
@@ -377,8 +545,9 @@ function draw() {
   gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   const asp = cv.width / Math.max(1, cv.height), half = Math.min(0.3, Math.atan(Math.tan(0.3) * asp));
   const dist = cam.r / Math.sin(half) * 1.06 * cam.zoom, cp = Math.cos(cam.pitch);
-  const e = [cam.ctr[0] + dist * cp * Math.sin(cam.yaw), cam.ctr[1] - dist * cp * Math.cos(cam.yaw), cam.ctr[2] + dist * Math.sin(cam.pitch)];
-  const z = V.n(V.sub(e, cam.ctr)), x = V.n(V.cr([0, 0, 1], z)), y = V.cr(z, x);
+  const tg = [cam.ctr[0] + cam.off[0], cam.ctr[1] + cam.off[1], cam.ctr[2] + cam.off[2]];
+  const e = [tg[0] + dist * cp * Math.sin(cam.yaw), tg[1] - dist * cp * Math.cos(cam.yaw), tg[2] + dist * Math.sin(cam.pitch)];
+  const z = V.n(V.sub(e, tg)), x = V.n(V.cr([0, 0, 1], z)), y = V.cr(z, x);
   const view = [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -V.dot(x, e), -V.dot(y, e), -V.dot(z, e), 1];
   const f = 1 / Math.tan(0.3), nr = dist * 0.05, fr = dist * 20;
   const pr = [f / asp, 0, 0, 0, 0, f, 0, 0, 0, 0, (fr + nr) / (nr - fr), -1, 0, 0, 2 * fr * nr / (nr - fr), 0];
@@ -386,26 +555,54 @@ function draw() {
   for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { let s = 0; for (let k = 0; k < 4; k++) s += pr[k * 4 + j] * view[i * 4 + k]; M[i * 4 + j] = s; }
   gl.uniformMatrix4fv(gl.getUniformLocation(prog, 'M'), false, new Float32Array(M));
   gl.uniform1f(gl.getUniformLocation(prog, 'G'), glow ? 1 : 0);
-  gl.uniform3fv(gl.getUniformLocation(prog, 'K'), cam.ctr); gl.uniform1f(gl.getUniformLocation(prog, 'R'), cam.R);
-  camB = { e, x, y, z, asp, f };
-  gl.bindBuffer(gl.ARRAY_BUFFER, buf); attribs(); gl.drawArrays(gl.TRIANGLES, 0, nVert);
-  if (ovN) { gl.bindBuffer(gl.ARRAY_BUFFER, ovBuf); attribs(); gl.drawArrays(gl.TRIANGLES, 0, ovN); }
+  gl.uniform1f(gl.getUniformLocation(prog, 'Tw'), res ? res.P.wand : 1.6); gl.uniform1f(gl.getUniformLocation(prog, 'Rt'), res ? res.P.rT : 1);
+  gl.uniform3fv(gl.getUniformLocation(prog, 'K'), res ? [res.P.W / 2 + res.P.tlX, res.P.D / 2 + res.P.tlY, res.bt + 12] : cam.ctr); gl.uniform1f(gl.getUniformLocation(prog, 'R'), cam.R);
+  const uA = gl.getUniformLocation(prog, 'A'), uT = gl.getUniformLocation(prog, 'T'), tl = tlN && tlOn();
+  gl.uniform1f(uA, 1); gl.uniform1f(uT, edit && sel && sel.tl ? 1 : 0);
+  camB = { e, x, y, z, asp, f, dist };
+  const pass = (b, n) => { gl.bindBuffer(gl.ARRAY_BUFFER, b); attribs(); gl.drawArrays(gl.TRIANGLES, 0, n); };
+  if (tl) pass(tlBuf, tlN);
+  pass(buf, nVert);
+  if (glow && decN) pass(decBuf, decN);
+  // beim Bearbeiten scheint das Teelicht durch die Wand, damit man es greifen kann
+  if (tl && edit) { gl.disable(gl.DEPTH_TEST); gl.uniform1f(uA, 0.38); pass(tlBuf, tlN); gl.uniform1f(uA, 1); gl.enable(gl.DEPTH_TEST); }
+  if (ovN) pass(ovBuf, ovN);
+  if (gdN) { gl.disable(gl.DEPTH_TEST); pass(gdBuf, gdN); gl.enable(gl.DEPTH_TEST); }
 }
-/* Bearbeiten: Oeffnungen antippen, ziehen, setzen und loeschen */
+/* Bearbeiten: Oeffnungen, Kamin und Teelicht antippen, ziehen, setzen und loeschen */
 const r1 = v => Math.round(v * 10) / 10;
-const snap = (x, arr) => { let b = x, d = 1.2; for (const a of arr) if (Math.abs(a - x) < d) { d = Math.abs(a - x); b = a; } return b; };
+const OPP = { front: 'back', back: 'front', left: 'right', right: 'left' };
+const coarse = matchMedia('(pointer:coarse)').matches;
+let guides = null;
 function changed() { preset = null; vis(); store(); schedule(); }
 function refresh() { showSel(); overlay(); draw(); }
-function selItem() {
-  if (!sel || !res || !res.walls) return null;
-  if (sel.door) return res.door ? { door: true } : null;
-  const o = res.walls[sel.w].items.find(o => o.k === sel.k);
-  return o ? { o } : null;
+const bbox = K => { let a = Infinity, b = -Infinity, c = Infinity, d = -Infinity; for (const p of K) { a = Math.min(a, p[0]); b = Math.max(b, p[0]); c = Math.min(c, p[1]); d = Math.max(d, p[1]); } return [a, b, c, d]; };
+// Spanne eines Polygons auf einer Linie: ax 1 waagerecht bei v = val, ax 0 senkrecht bei u = val
+function span(K, ax, val) {
+  let lo = Infinity, hi = -Infinity;
+  for (let i = 0; i < K.length; i++) {
+    const A = K[i], B = K[(i + 1) % K.length];
+    if ((A[ax] - val) * (B[ax] - val) > 0 || A[ax] === B[ax]) continue;
+    const t = (val - A[ax]) / (B[ax] - A[ax]), x = A[1 - ax] + t * (B[1 - ax] - A[1 - ax]);
+    lo = Math.min(lo, x); hi = Math.max(hi, x);
+  }
+  return hi > lo ? [lo, hi] : null;
 }
-// Wand von der Tabelle auf freie Belegung umstellen, die Oeffnungen bleiben, wo sie sind
+const tlOn = () => !!(res && res.P.tlZeig);
+const tlPos = r => [r.P.W / 2 + r.P.tlX, r.P.D / 2 + r.P.tlY, r.bt];
+const floorFrame = () => ({ O: [0, 0, res.bt + 0.2], eu: [1, 0, 0], ev: [0, 1, 0], n: [0, 0, 1] });
+function selItem() {
+  if (!sel || !res || !res.faces) return null;
+  if (sel.door) return res.door ? { door: true, o: res.door, w: res.door.tag } : null;
+  if (sel.chim) return res.chim ? { chim: true } : null;
+  if (sel.tl) return tlOn() ? { tl: true } : null;
+  const f = res.faces[sel.w], o = f && f.items.find(o => o.k === sel.k);
+  return o ? { o, w: sel.w } : null;
+}
+// Flaeche von der Tabelle auf freie Belegung umstellen, die Oeffnungen bleiben, wo sie sind
 function freeWall(w) {
   if (P.frei[w]) return;
-  P.frei[w] = L.generate(P).walls[w].items.map(o => ({ t: o.t, u: o.u, v: o.v }));
+  P.frei[w] = L.generate(P).faces[w].items.map(o => (o.ty ? { t: o.t, ty: o.ty, u: o.u, v: o.v } : { t: o.t, u: o.u, v: o.v }));
   $('#mx').innerHTML = matrix(); fill();
 }
 function ray(cx, cy) {
@@ -421,154 +618,329 @@ function onWall(R, W, any) {
   const q = V.sub([R.e[0] + R.d[0] * tt, R.e[1] + R.d[1] * tt, R.e[2] + R.d[2] * tt], W.O), u = V.dot(q, W.eu), v = V.dot(q, W.ev);
   return any || L.pip([u, v], W.uv) ? { u, v, tt } : null;
 }
+function proj(p) {
+  const b = cv.getBoundingClientRect(), d = V.sub(p, camB.e), zc = -V.dot(d, camB.z);
+  return [b.left + (V.dot(d, camB.x) / zc * camB.f / camB.asp + 1) / 2 * b.width, b.top + (1 - V.dot(d, camB.y) / zc * camB.f) / 2 * b.height];
+}
+function onPlane(R, z) { if (!R || Math.abs(R.d[2]) < 1e-6) return null; const s = (z - R.e[2]) / R.d[2]; return s > 0 ? [R.e[0] + R.d[0] * s, R.e[1] + R.d[1] * s] : null; }
+// Strahl gegen stehenden Zylinder (Kamin, Teelicht): Abstand entlang des Strahls oder null
+function cylHit(R, c, r, z0, z1) {
+  const ox = R.e[0] - c[0], oy = R.e[1] - c[1], dx = R.d[0], dy = R.d[1];
+  const A = dx * dx + dy * dy, B = ox * dx + oy * dy, C = ox * ox + oy * oy - r * r;
+  let best = null;
+  if (A > 1e-9) { const D = B * B - A * C; if (D >= 0) { const s = (-B - Math.sqrt(D)) / A, z = R.e[2] + s * R.d[2]; if (s > 0 && z >= z0 && z <= z1) best = s; } }
+  if (Math.abs(R.d[2]) > 1e-9) for (const zc of [z1, z0]) { const s = (zc - R.e[2]) / R.d[2], x = ox + s * dx, y = oy + s * dy; if (s > 0 && (best === null || s < best) && x * x + y * y <= r * r) best = s; }
+  return best;
+}
+// Griff zum Groessenaendern an der oberen rechten Ecke der Auswahl
+// Groesse in Bildpunkten: mm je Pixel an der Stelle p; zum Greifen mit dem Finger 22 px, mit der Maus 10 px
+const mmPx = p => 2 * Math.max(1, -V.dot(V.sub(p, camB.e), camB.z)) / (camB.f * cv.getBoundingClientRect().height);
+function handleOf() {
+  const s = selItem(); if (!s || !s.o || !camB) return null;
+  const [, u1, , v1] = bbox(s.o.outline), W = res.faces[s.w], p = [0, 1, 2].map(i => W.O[i] + u1 * W.eu[i] + v1 * W.ev[i]), k = mmPx(p);
+  return { w: s.w, u: u1, v: v1, uc: s.o.u, vc: s.o.v, hit: (coarse ? 22 : 10) * k, size: (coarse ? 8 : 5) * k };
+}
+const grab = pk => !!(pk && (pk.hit || pk.chim || pk.tl || pk.handle));
 function pick(cx, cy) {
-  if (!res || !res.walls) return null;
-  const R = ray(cx, cy); let h = null;
-  for (const w of L.WALLS) { const q = onWall(R, res.walls[w]); if (q && (!h || q.tt < h.tt)) { h = q; h.w = w; } }
-  if (!h) return null;
-  const d = K => L.pip([h.u, h.v], K) ? 0 : L.dpoly([h.u, h.v], K);
-  let hit = null, bd = 2;
-  for (const o of res.walls[h.w].items) { const q = d(o.outline); if (q < bd) { bd = q; hit = { k: o.k }; } }
-  if (res.door && res.door.tag === h.w && d(res.door.outline) < bd) hit = { door: true };
-  return { w: h.w, u: h.u, v: h.v, hit };
+  if (!res || !res.faces) return null;
+  const R = ray(cx, cy); if (!R) return null;
+  const hd = handleOf();
+  if (hd) { const q = onWall(R, res.faces[hd.w], true); // naeher am Griff als an der Mitte: Groesse aendern, sonst verschieben (wichtig, wenn das Fenster klein im Bild ist)
+    if (q && Math.max(Math.abs(q.u - hd.u), Math.abs(q.v - hd.v)) < hd.hit && Math.hypot(q.u - hd.u, q.v - hd.v) < Math.hypot(q.u - hd.uc, q.v - hd.vc)) return { w: hd.w, u: q.u, v: q.v, handle: true }; }
+  let h = null;
+  for (const w in res.faces) {
+    if (!res.faces[w].wall && res.P.dach === 'flach') continue;
+    const q = onWall(R, res.faces[w]); if (q && (!h || q.tt < h.tt)) { h = q; h.w = w; }
+  }
+  if (h) {
+    const d = K => L.pip([h.u, h.v], K) ? 0 : L.dpoly([h.u, h.v], K);
+    let hit = null, bd = 2;
+    for (const o of res.faces[h.w].items) { const q = d(o.outline); if (q < bd) { bd = q; hit = { k: o.k }; } }
+    if (res.door && res.door.tag === h.w && d(res.door.outline) < bd) hit = { door: true };
+    if (hit) return { w: h.w, u: h.u, v: h.v, hit };
+  }
+  if (res.chim) { const c = res.chim, s = cylHit(R, c.C, c.a * 1.25 + 0.6, c.C[2] - c.a * 2, c.top); if (s !== null && (!h || s < h.tt + 1)) return { chim: true }; }
+  if (tlOn()) { const s = cylHit(R, tlPos(res), 19.5, res.bt, res.bt + 26); if (s !== null) return { tl: true }; }
+  return h ? { w: h.w, u: h.u, v: h.v, hit: null } : null;
 }
 function tap(pk) {
-  if (pk && !pk.hit) {
-    push(true); freeWall(pk.w);
-    P.frei[pk.w].push({ t: pk.v > P.H ? 'g' : 'f', u: r1(pk.u), v: r1(pk.v) });
+  if (pk && pk.w && !pk.hit && !pk.handle) {
+    const F = res.faces[pk.w], it = { t: !F.wall ? 'd' : pk.v > P.H ? 'g' : 'f', u: r1(pk.u), v: r1(pk.v) };
+    if (it.t === 'f' && P.fTyp[Math.max(0, Math.min(P.etagen - 1, Math.floor(pk.v / (P.H / P.etagen))))] === 'b') it.ty = 'b';
+    push(true); freeWall(pk.w); P.frei[pk.w].push(it);
     sel = { w: pk.w, k: P.frei[pk.w].length - 1 }; changed();
   } else if (!pk) sel = null;
   refresh();
 }
 function startMove() {
-  const pk = gest.pk, W = res.walls[pk.w], h0 = onWall(ray(gest.x0, gest.y0), W, true);
-  if (!h0) return;
-  push(true);
-  if (pk.hit.door) { gest.mv = { door: true, W, h0, u0: res.door.u }; return; }
+  const pk = gest.pk; push(true);
+  const R0 = ray(gest.x0, gest.y0);
+  if (pk.tl) { const g = proj(tlPos(res)); gest.mv = { tl: true, off: [g[0] - gest.x0, g[1] - gest.y0] }; return; }
+  // der Kaminfuss bleibt unter dem Zeiger, egal wo man den Kamin gegriffen hat
+  if (pk.chim) { const g = proj(res.chim.C); gest.mv = { chim: true, tag: res.chim.tag, off: [g[0] - gest.x0, g[1] - gest.y0] }; return; }
+  const W = res.faces[pk.w], h0 = onWall(R0, W, true); if (!h0) return;
+  if (pk.handle) {
+    const s = selItem(); if (!s) return;
+    if (s.door) { gest.mv = { rs: true, door: true, W, w: pk.w, uc: res.door.u }; return; }
+    freeWall(pk.w);
+    gest.mv = { rs: true, W, w: pk.w, it: P.frei[pk.w][sel.k], uc: s.o.u, vc: s.o.v, f: s.o.f, t: s.o.t };
+    return;
+  }
+  if (pk.hit.door) { const [a, b] = bbox(res.door.outline); gest.mv = { door: true, W, w: pk.w, h0, u0: res.door.u, ou: [0, a - res.door.u, b - res.door.u] }; return; }
+  const o = W.items.find(o => o.k === pk.hit.k), [a, b, c, d] = bbox(o.outline);
   freeWall(pk.w);
   // die gezogene Oeffnung kommt ans Ende: stoesst sie an, wird sie selbst rot und nicht ihr Nachbar
   const A = P.frei[pk.w], it = A.splice(pk.hit.k, 1)[0]; A.push(it);
-  sel = { w: pk.w, k: A.length - 1 };
-  gest.mv = { w: pk.w, W, h0, u0: it.u, v0: it.v, it };
+  sel = { w: pk.w, k: A.length - 1 }; build();
+  gest.mv = { w: pk.w, W: res.faces[pk.w], h0, u0: it.u, v0: it.v, it, ou: [0, a - o.u, b - o.u], ov: [0, c - o.v, d - o.v], skip: o.k };
+}
+// Rasten: Mitte auf Mitte, linke/untere Kante auf ebensolche (k 1), rechte/obere auf ebensolche (k 2);
+// liefert den neuen Wert und alle Ziele auf der getroffenen Linie
+function snapTo(x, offs, T, thr) {
+  let best = null;
+  for (const t of T) { const o = offs[t.k || 0]; if (o === undefined) continue; const d = Math.abs(x + o - t.val); if (d < thr && (!best || d < best.d)) best = { d, x: t.val - o, val: t.val }; }
+  return best ? { x: best.x, val: best.val, hit: T.filter(t => Math.abs(t.val - best.val) < 1e-6) } : { x, hit: [] };
+}
+function mkGuides(w, su, sv) {
+  const g = { lines: [], marks: [] }, F = res.faces[w];
+  const mark = t => { if (t.K && !g.marks.some(m => m.K === t.K)) g.marks.push({ W: res.faces[t.w], K: t.K }); };
+  if (su && su.hit.length) {
+    const sp = span(F.uv, 0, su.val); if (sp) g.lines.push({ W: F, A: [su.val, sp[0]], B: [su.val, sp[1]] });
+    for (const t of su.hit) { mark(t); if (t.lu !== undefined) { const G = res.faces[t.w], s2 = span(G.uv, 0, t.lu); if (s2) g.lines.push({ W: G, A: [t.lu, s2[0]], B: [t.lu, s2[1]] }); } }
+  }
+  if (sv && sv.hit.length) {
+    // Hoehenlinie ueber Eck: auf allen Waenden (bzw. allen Dachflaechen gleicher Art)
+    for (const k in res.faces) { const G = res.faces[k]; if (F.wall ? !G.wall : G.role !== F.role) continue; const sp = span(G.uv, 1, sv.val); if (sp) g.lines.push({ W: G, A: [sp[0], sv.val], B: [sp[1], sv.val] }); }
+    for (const t of sv.hit) mark(t);
+  }
+  return g;
 }
 function moveTo(cx, cy) {
-  const m = gest.mv, h = onWall(ray(cx, cy), m.W, true); if (!h) return;
-  const S = m.W.S;
-  let u = m.u0 + h.u - m.h0.u, v = m.v0 + h.v - m.h0.v;
-  if (m.door) {
-    const tv = snap(r1(Math.max(-S / 2, Math.min(S / 2, u - S / 2))), [0]);
-    if (tv === P.tVers) return;
-    P.tVers = tv; $('#f-tVers').value = tv;
-  } else {
-    const oth = P.frei[m.w].filter(o => o !== m.it), su = [S / 2].concat(oth.map(o => o.u)), sv = oth.map(o => o.v);
-    if (res.door && res.door.tag === m.w) su.push(res.door.u);
-    let vmax = 0; for (const p of m.W.uv) vmax = Math.max(vmax, p[1]);
-    u = snap(r1(Math.max(0, Math.min(S, u))), su); v = snap(r1(Math.max(0, Math.min(vmax, v))), sv);
-    if (u === m.it.u && v === m.it.v) return;
-    m.it.u = u; m.it.v = v;
+  // Rastweite in Bildpunkten, damit sie bei jedem Zoom gleich gut greift
+  const m = gest.mv, R = ray(cx, cy), thr = Math.min(4, (coarse ? 10 : 7) * mmPx(cam.ctr));
+  if (m.tl) {
+    const p = onPlane(ray(cx + m.off[0], cy + m.off[1]), res.bt); if (!p) return;
+    const t = res.P.wand, ax = Math.max(0, (res.P.W - 2 * t) / 2 - 19.5), ay = Math.max(0, (res.P.D - 2 * t) / 2 - 19.5);
+    let x = r1(Math.max(-ax, Math.min(ax, p[0] - res.P.W / 2))), y = r1(Math.max(-ay, Math.min(ay, p[1] - res.P.D / 2)));
+    const FL = floorFrame(), W = res.P.W, D = res.P.D;
+    guides = { lines: [], marks: [] };
+    if (Math.abs(x) < thr) { x = 0; guides.lines.push({ W: FL, A: [W / 2, t], B: [W / 2, D - t] }); }
+    if (Math.abs(y) < thr) { y = 0; guides.lines.push({ W: FL, A: [t, D / 2], B: [W - t, D / 2] }); }
+    if (x === P.tlX && y === P.tlY) return refresh();
+    P.tlX = x; P.tlY = y; setVal('#f-tlX', x); setVal('#f-tlY', y);
+    return changed();
   }
+  if (m.chim) {
+    const c = res.chim, Rc = ray(cx + m.off[0], cy + m.off[1]); let tag = m.tag, F = res.faces[tag], h = onWall(Rc, F);
+    if (!h) for (const k in res.faces) { const G = res.faces[k]; if (k !== m.tag && !G.wall && G.role === c.role) { const q = onWall(Rc, G); if (q) { F = G; h = q; tag = k; } } }
+    if (tag !== m.tag) { m.tag = tag; if (typeof F.side === 'number') { P.kSeite = F.side; setVal('#f-kSeite', F.side); } }
+    h = h || onWall(Rc, F, true); if (!h) return;
+    const su = snapTo(h.u, [0], [{ val: F.uS / 2 }].concat(F.items.map(o => ({ val: o.u, w: tag, K: o.outline }))), thr);
+    const sv = snapTo(h.v, [0], F.items.map(o => ({ val: o.v, w: tag, K: o.outline })), thr);
+    guides = mkGuides(tag, su, sv);
+    const kU = r1(Math.max(0, Math.min(100, su.x / F.uS * 100))), kV = r1(Math.max(0, Math.min(100, sv.x / F.vS * 100)));
+    if (kU === P.kU && kV === P.kV && tag === c.tag) return refresh();
+    P.kU = kU; P.kV = kV; setVal('#f-kU', kU); setVal('#f-kV', kV);
+    return changed();
+  }
+  const h = onWall(R, m.W, true); if (!h) return;
+  if (m.rs) {
+    if (m.door) {
+      const b = r1(Math.max(4, Math.min(200, 2 * Math.abs(h.u - m.uc)))), hh = r1(Math.max(4, Math.min(230, h.v)));
+      guides = null;
+      if (b === P.tB && hh === P.tH) return;
+      P.tB = b; P.tH = hh; setVal('#f-tB', b); setVal('#f-tH', hh);
+      return changed();
+    }
+    let b = 2 * Math.abs(h.u - m.uc), hh = 2 * Math.abs(h.v - m.vc);
+    if (m.f === 'rund') b = hh = Math.max(b, hh);
+    // die Groesse rastet auf die Groesse anderer Oeffnungen gleicher Art
+    const same = []; for (const w in res.faces) for (const o of res.faces[w].items) if (o.t === m.t && !(w === m.w && o.k === sel.k)) same.push({ val: 0, w, K: o.outline, o });
+    const sb = snapTo(b, [0], same.map(q => ({ val: q.o.b, w: q.w, K: q.K })), thr * 2), sh = snapTo(hh, [0], same.map(q => ({ val: q.o.h, w: q.w, K: q.K })), thr * 2);
+    b = sb.hit.length ? sb.x : r1(b); hh = sh.hit.length ? sh.x : r1(hh);
+    b = Math.max(2, Math.min(200, b)); hh = Math.max(2, Math.min(200, hh));
+    guides = { lines: [], marks: sb.hit.concat(m.f === 'rund' ? [] : sh.hit).map(t => ({ W: res.faces[t.w], K: t.K })) };
+    if (b === m.it.b && (m.f === 'rund' || hh === m.it.h)) return refresh();
+    m.it.b = b; if (m.f !== 'rund') m.it.h = hh;
+    return changed();
+  }
+  const F = m.W, wall = F.wall;
+  // Ziele fuer die Breite: gleiche Flaeche (Mitte und Kanten), Wandmitte, Tuer, gespiegelt die Gegenwand
+  const Tu = [{ val: wall ? F.S / 2 : F.uS / 2 }], Tv = [];
+  for (const w in res.faces) {
+    const G = res.faces[w];
+    for (const o of G.items) {
+      if (w === m.w && (m.door ? false : o.k === sel.k)) continue;
+      const [a, b, c, d] = bbox(o.outline), K = o.outline;
+      if (w === m.w) Tu.push({ val: o.u, w, K }, { val: a, w, K, k: 1 }, { val: b, w, K, k: 2 });
+      else if (wall && OPP[m.w] === w) Tu.push({ val: G.S - o.u, w, K, lu: o.u });
+      if (!m.door && (wall ? G.wall : G.role === F.role)) Tv.push({ val: o.v, w, K }, { val: c, w, K, k: 1 }, { val: d, w, K, k: 2 });
+    }
+  }
+  if (res.door && !m.door) {
+    const [a, b, , d] = bbox(res.door.outline), K = res.door.outline, w = res.door.tag;
+    if (w === m.w) Tu.push({ val: res.door.u, w, K }, { val: a, w, K, k: 1 }, { val: b, w, K, k: 2 });
+    if (wall) Tv.push({ val: d, w, K, k: 2 });
+  }
+  const su = snapTo(m.u0 + h.u - m.h0.u, m.ou, Tu, thr);
+  let u = su.hit.length ? su.x : r1(su.x);
+  if (m.door) {
+    const S = F.S, tv = Math.max(-S / 2, Math.min(S / 2, u - S / 2));
+    guides = mkGuides(m.w, su, null);
+    if (tv === P.tVers) return refresh();
+    P.tVers = tv; setVal('#f-tVers', r1(tv));
+    return changed();
+  }
+  const sv = snapTo(m.v0 + h.v - m.h0.v, m.ov, Tv, thr);
+  let v = sv.hit.length ? sv.x : r1(sv.x);
+  u = Math.max(0, Math.min(F.uS, u)); v = Math.max(0, Math.min(F.vS, v));
+  guides = mkGuides(m.w, su, sv);
+  if (u === m.it.u && v === m.it.v) return refresh();
+  m.it.u = u; m.it.v = v;
   changed();
 }
 function nudge(du, dv) {
   push();
-  if (sel.door) { P.tVers = r1(P.tVers + du); $('#f-tVers').value = P.tVers; }
+  if (sel.door) { P.tVers = r1(P.tVers + du); setVal('#f-tVers', P.tVers); }
+  else if (sel.chim) { const F = res.faces[res.chim.tag]; P.kU = r1(Math.max(0, Math.min(100, P.kU + du / F.uS * 100))); P.kV = r1(Math.max(0, Math.min(100, P.kV + dv / F.vS * 100))); setVal('#f-kU', P.kU); setVal('#f-kV', P.kV); }
+  else if (sel.tl) { P.tlX = r1(P.tlX + du); P.tlY = r1(P.tlY + dv); setVal('#f-tlX', P.tlX); setVal('#f-tlY', P.tlY); }
   else { freeWall(sel.w); const it = P.frei[sel.w][sel.k]; it.u = r1(it.u + du); it.v = r1(it.v + dv); }
   changed();
 }
 function del() {
   if (!sel) return;
   push(true);
-  if (sel.door) { P.tuer = 'keine'; fill(); }
+  if (sel.door) P.tuer = 'keine';
+  else if (sel.chim) P.kamin = 'kein';
+  else if (sel.tl) P.tlZeig = false;
   else { freeWall(sel.w); P.frei[sel.w].splice(sel.k, 1); }
-  sel = null; changed(); refresh();
+  fill(); sel = null; changed(); refresh();
 }
-function setForms(list) { const el = $('#eF'); if (el.options.length !== list.length) el.innerHTML = list.map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join(''); }
-function setVal(id, v) { const el = $(id); if (document.activeElement !== el) el.value = v; }
+function setForms(list) { const el = $('#eF'), k = list.map(x => x[0]).join(); if (el.dataset.k !== k) { el.dataset.k = k; el.innerHTML = list.map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join(''); } }
+function setVal(id, v) { const el = $(id); if (el && document.activeElement !== el) el.value = v; }
+const FNAME = w => L.WNAME[w] || 'Dach';
 function showSel() {
   $('#ed').hidden = !edit; $('#stage').classList.toggle('editing', edit);
   if (!edit) return;
-  const s = selItem();
-  for (const id of ['#eF', '#eB', '#eH', '#eDel']) $(id).disabled = !s;
+  const s = selItem(), item = s && s.o && !s.door ? s.o : null;
+  for (const id of ['#eF', '#eB', '#eH', '#eDel', '#eTy']) $(id).disabled = !s;
+  $('#eTyL').hidden = !(item && item.t === 'f'); $('#eF').hidden = !!(s && s.tl); $('#eHL').hidden = !!(s && s.tl); $('#eDel').hidden = !!(s && s.tl);
+  $('#eBl').textContent = 'B'; $('#eHl').textContent = 'H';
   if (!s) { $('#edT').textContent = 'Nichts ausgewählt'; return; }
   if (s.door) {
     $('#edT').textContent = L.WNAME[res.door.tag] + ': Tür' + (res.door.ok ? '' : ' (passt nicht)');
     setForms(FORMS.slice(0, 3)); setVal('#eF', P.tForm); setVal('#eB', P.tB); setVal('#eH', P.tH);
+  } else if (s.chim) {
+    $('#edT').textContent = 'Kamin' + (res.chim.ok ? '' : ' (passt nicht)');
+    setForms([['eckig', 'eckig'], ['rund', 'rund']]); setVal('#eF', P.kamin);
+    $('#eBl').textContent = 'Größe'; $('#eHl').textContent = 'Höhe'; setVal('#eB', P.kGr); setVal('#eH', P.kH);
+  } else if (s.tl) {
+    $('#edT').textContent = 'LED-Teelicht' + (P.boden ? '' : ' (ohne Boden steht es frei auf dem Tisch)');
+    $('#eBl').textContent = 'Ausschnitt Ø'; setVal('#eB', P.tlD); $('#eB').disabled = !P.boden;
   } else {
-    const o = s.o;
-    $('#edT').textContent = L.WNAME[sel.w] + ': ' + (o.t === 'g' ? 'Giebelmotiv' : 'Fenster') + (o.ok ? '' : ' (passt nicht)');
-    setForms(FORMS); setVal('#eF', o.f); setVal('#eB', o.b); setVal('#eH', o.h); $('#eH').disabled = o.f === 'rund';
+    $('#edT').textContent = FNAME(sel.w) + ': ' + ({ f: 'Fenster', g: 'Giebelmotiv', d: 'Dachfenster' }[item.t]) + (item.ok ? '' : ' (passt nicht)');
+    setForms(FORMS); setVal('#eF', item.f); setVal('#eB', item.b); setVal('#eH', item.h); setVal('#eTy', item.ty === 'b' ? 'b' : 'a');
+    $('#eH').disabled = item.f === 'rund';
   }
 }
-// Umrisse der Oeffnungen als schmale Baender knapp vor der Wand
+// Umrisse als schmale Baender knapp vor der Flaeche; Rastlinien in einem eigenen Puffer, der durch die Wand scheint
 function overlay() {
   if (!gl) return;
-  const a = [];
-  if (edit && res && res.walls) {
-    const ring = (W, K, c) => {
-      const wd = Math.max(0.3, cam.r * 0.006) * (c === 4 ? 1.7 : 1), o = 0.15;
-      const at = (u, v) => [W.O[0] + u * W.eu[0] + v * W.ev[0] + o * W.n[0], W.O[1] + u * W.eu[1] + v * W.ev[1] + o * W.n[1], W.O[2] + u * W.eu[2] + v * W.ev[2] + o * W.n[2]];
-      for (let i = 0; i < K.length; i++) {
-        const A = K[i], B = K[(i + 1) % K.length], l = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, nx = -(B[1] - A[1]) / l * wd, ny = (B[0] - A[0]) / l * wd;
-        const q = [at(A[0] - nx, A[1] - ny), at(B[0] - nx, B[1] - ny), at(B[0] + nx, B[1] + ny), at(A[0] + nx, A[1] + ny)];
-        for (const p of [q[0], q[1], q[2], q[0], q[2], q[3]]) a.push(p[0], p[1], p[2], W.n[0], W.n[1], W.n[2], c);
-      }
-    };
-    for (const w of L.WALLS) for (const o of res.walls[w].items) ring(res.walls[w], o.outline, sel && !sel.door && sel.w === w && sel.k === o.k ? 4 : o.ok ? 6 : 5);
-    if (res.door) ring(res.walls[res.door.tag], res.door.outline, sel && sel.door ? 4 : res.door.ok ? 6 : 5);
+  const a = [], g = [], wd0 = Math.max(0.3, cam.r * 0.006);
+  const at = (W, u, v, o) => [W.O[0] + u * W.eu[0] + v * W.ev[0] + o * W.n[0], W.O[1] + u * W.eu[1] + v * W.ev[1] + o * W.n[1], W.O[2] + u * W.eu[2] + v * W.ev[2] + o * W.n[2]];
+  const quad = (X, W, q, c) => { for (const p of [q[0], q[1], q[2], q[0], q[2], q[3]]) X.push(p[0], p[1], p[2], W.n[0], W.n[1], W.n[2], c); };
+  const seg = (X, W, A, B, c, wd, o) => { const l = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, nx = -(B[1] - A[1]) / l * wd, ny = (B[0] - A[0]) / l * wd; quad(X, W, [at(W, A[0] - nx, A[1] - ny, o), at(W, B[0] - nx, B[1] - ny, o), at(W, B[0] + nx, B[1] + ny, o), at(W, A[0] + nx, A[1] + ny, o)], c); };
+  const ring = (X, W, K, c, wd) => { for (let i = 0; i < K.length; i++) seg(X, W, K[i], K[(i + 1) % K.length], c, wd, 0.15); };
+  if (edit && res && res.faces) {
+    const cl = (on, ok) => on ? 4 : ok ? 6 : 5, wd = on => wd0 * (on ? 1.7 : 1);
+    for (const w in res.faces) for (const o of res.faces[w].items) { const on = !!(sel && sel.w === w && sel.k === o.k); ring(a, res.faces[w], o.outline, cl(on, o.ok), wd(on)); }
+    if (res.door) { const on = !!(sel && sel.door); ring(a, res.faces[res.door.tag], res.door.outline, cl(on, res.door.ok), wd(on)); }
+    if (res.chim) { const on = !!(sel && sel.chim); ring(a, res.faces[res.chim.tag], res.chim.outline, cl(on, res.chim.ok), wd(on)); }
+    const hd = !gest || !gest.mv || gest.mv.rs ? handleOf() : null;
+    if (hd) {
+      const W = res.faces[hd.w], r = hd.size, K = [[hd.u - r, hd.v - r], [hd.u + r, hd.v - r], [hd.u + r, hd.v + r], [hd.u - r, hd.v + r]];
+      quad(a, W, K.map(p => at(W, p[0], p[1], 0.3)), 4); ring(a, W, K, 6, wd0 * 0.6);
+    }
+    if (guides) {
+      for (const l of guides.lines) seg(g, l.W, l.A, l.B, 7, wd0 * 0.8, 0.25);
+      for (const m of guides.marks) ring(g, m.W, m.K, 7, wd0 * 1.4);
+    }
   }
-  ovN = a.length / 7;
+  ovN = a.length / 7; gdN = g.length / 7;
   gl.bindBuffer(gl.ARRAY_BUFFER, ovBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(a), gl.DYNAMIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gdBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(g), gl.DYNAMIC_DRAW);
 }
-function hover(e) { const pk = pick(e.clientX, e.clientY); cv.style.cursor = pk ? (pk.hit ? 'move' : 'copy') : ''; }
+function hover(e) { const pk = pick(e.clientX, e.clientY); cv.style.cursor = !pk ? '' : pk.handle ? 'nwse-resize' : grab(pk) ? 'move' : 'copy'; }
 $('#edit').addEventListener('click', e => {
   edit = !edit; e.currentTarget.setAttribute('aria-pressed', edit);
   if (!edit) { sel = null; cv.style.cursor = ''; }
   refresh();
 });
-$('#edHint').textContent = matchMedia('(pointer:coarse)').matches
-  ? 'Antippen wählt aus, Ziehen verschiebt. Tippen auf eine freie Stelle der Wand setzt ein neues Fenster, im Giebel ein Motiv.'
-  : 'Klicken wählt aus, Ziehen verschiebt, Pfeiltasten schieben fein. Ein Klick auf eine freie Stelle der Wand setzt ein neues Fenster, im Giebel ein Motiv.';
+$('#edHint').textContent = (coarse ? 'Antippen wählt aus, Ziehen verschiebt, der Griff oben rechts ändert die Größe. Tippen auf eine freie Stelle' : 'Klicken wählt aus, Ziehen verschiebt, der Griff oben rechts ändert die Größe, Pfeiltasten schieben fein. Ein Klick auf eine freie Stelle')
+  + ' setzt ein Fenster, im Giebel ein Motiv, auf dem Dach ein Dachfenster. Rosa Linien zeigen, woran es einrastet.';
 $('#ed').addEventListener('input', e => {
-  const key = { eF: 0, eB: 1, eH: 2 }[e.target.id]; if (key === undefined || !sel) return;
-  let v = e.target.value; if (key) { if (v === '' || !isFinite(+v)) return; v = +v; }
+  const key = { eF: 0, eB: 1, eH: 2, eTy: 3 }[e.target.id]; if (key === undefined || !sel) return;
+  let v = e.target.value; if (key === 1 || key === 2) { if (v === '' || !isFinite(+v)) return; v = +v; }
   push();
-  if (sel.door) { const k = ['tForm', 'tB', 'tH'][key]; P[k] = v; $('#f-' + k).value = v; }
-  else { freeWall(sel.w); P.frei[sel.w][sel.k][['f', 'b', 'h'][key]] = v; }
+  if (sel.door) { if (key > 2) return; const k = ['tForm', 'tB', 'tH'][key]; P[k] = v; $('#f-' + k).value = v; }
+  else if (sel.chim) { if (key > 2) return; const k = ['kamin', 'kGr', 'kH'][key]; P[k] = v; $('#f-' + k).value = v; }
+  else if (sel.tl) { if (key !== 1) return; P.tlD = v; $('#f-tlD').value = v; }
+  else {
+    freeWall(sel.w); const it = P.frei[sel.w][sel.k];
+    // ein anderer Typ bringt dessen Form und Groesse mit
+    if (key === 3) { if (v === 'b') it.ty = 'b'; else delete it.ty; delete it.f; delete it.b; delete it.h; }
+    else it[['f', 'b', 'h'][key]] = v;
+  }
   changed();
 });
 $('#eDel').addEventListener('click', del);
 
 /* Vorschau: ein Finger dreht (im Bearbeiten-Modus auf einer Oeffnung: verschiebt), zwei Finger zoomen */
+// Ansicht verschieben: das Haus folgt dem Zeiger (dx, dy in Bildpunkten)
+function pan(dx, dy) {
+  if (!camB) return;
+  const s = 2 * camB.dist / (camB.f * Math.max(1, cv.clientHeight)), { x, y } = camB;
+  for (let i = 0; i < 3; i++) cam.off[i] += -x[i] * dx * s + y[i] * dy * s;
+}
 const ptr = new Map();
+cv.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('pointerdown', e => {
-  cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId, [e.clientX, e.clientY]);
+  try { cv.setPointerCapture(e.pointerId); } catch (err) { }
+  ptr.set(e.pointerId, [e.clientX, e.clientY]);
   if (ptr.size !== 1) { if (gest && gest.mv) schedule(); gest = null; return; }
+  // rechte oder mittlere Maustaste, oder Umschalt + Ziehen: verschieben
+  if (e.pointerType === 'mouse' && (e.button === 1 || e.button === 2 || e.shiftKey)) { gest = { x0: e.clientX, y0: e.clientY, moved: true, pan: true, pk: null, mv: null }; return; }
   gest = { x0: e.clientX, y0: e.clientY, moved: !edit, pk: edit ? pick(e.clientX, e.clientY) : null, mv: null };
-  if (gest.pk && gest.pk.hit) { sel = gest.pk.hit.door ? { door: true } : { w: gest.pk.w, k: gest.pk.hit.k }; refresh(); }
+  const pk = gest.pk;
+  if (pk && (pk.hit || pk.chim || pk.tl)) { sel = pk.chim ? { chim: true } : pk.tl ? { tl: true } : pk.hit.door ? { door: true } : { w: pk.w, k: pk.hit.k }; refresh(); }
 });
 cv.addEventListener('pointermove', e => {
   if (!ptr.has(e.pointerId)) { if (edit && e.pointerType === 'mouse') hover(e); return; }
   const old = ptr.get(e.pointerId);
   if (ptr.size === 1 && gest) {
-    if (!gest.moved && Math.hypot(e.clientX - gest.x0, e.clientY - gest.y0) > 6) { gest.moved = true; if (gest.pk && gest.pk.hit) startMove(); }
+    if (!gest.moved && Math.hypot(e.clientX - gest.x0, e.clientY - gest.y0) > 6) { gest.moved = true; if (grab(gest.pk)) startMove(); }
     if (gest.mv) moveTo(e.clientX, e.clientY);
+    else if (gest.pan) pan(e.clientX - old[0], e.clientY - old[1]);
     else if (gest.moved) { cam.yaw -= (e.clientX - old[0]) * 0.01; cam.pitch = Math.max(-0.25, Math.min(1.5, cam.pitch + (e.clientY - old[1]) * 0.01)); }
   } else if (ptr.size === 2) {
+    // zwei Finger: Abstand zoomt, die Mitte verschiebt
     const [a, b] = [...ptr.values()], d0 = Math.hypot(a[0] - b[0], a[1] - b[1]);
     ptr.set(e.pointerId, [e.clientX, e.clientY]);
     const [a2, b2] = [...ptr.values()], d1 = Math.hypot(a2[0] - b2[0], a2[1] - b2[1]);
-    if (d0 > 0 && d1 > 0) cam.zoom = Math.max(0.2, Math.min(4, cam.zoom * d0 / d1));
+    pan((a2[0] + b2[0] - a[0] - b[0]) / 2, (a2[1] + b2[1] - a[1] - b[1]) / 2);
+    if (d0 > 0 && d1 > 0) { cam.zoom = Math.max(0.2, Math.min(4, cam.zoom * d0 / d1)); if (edit) overlay(); }
   }
   ptr.set(e.pointerId, [e.clientX, e.clientY]); draw();
 });
 cv.addEventListener('pointerup', e => {
   if (ptr.size === 1 && gest && !gest.moved && edit) tap(gest.pk);
-  if (gest && gest.mv) schedule();
+  if (gest && gest.mv) { guides = null; schedule(); }
   ptr.delete(e.pointerId); if (!ptr.size) gest = null;
 });
-cv.addEventListener('pointercancel', e => { if (gest && gest.mv) schedule(); ptr.delete(e.pointerId); if (!ptr.size) gest = null; });
-cv.addEventListener('wheel', e => { e.preventDefault(); cam.zoom = Math.max(0.2, Math.min(4, cam.zoom * Math.exp(e.deltaY * 0.001))); draw(); }, { passive: false });
+cv.addEventListener('pointercancel', e => { if (gest && gest.mv) { guides = null; schedule(); } ptr.delete(e.pointerId); if (!ptr.size) gest = null; });
+cv.addEventListener('wheel', e => { e.preventDefault(); if (smBusy()) return; cam.zoom = Math.max(0.2, Math.min(4, cam.zoom * Math.exp(e.deltaY * 0.001))); if (edit) overlay(); draw(); }, { passive: false });
 cv.addEventListener('keydown', e => {
+  if (smBusy() && e.key.startsWith('Arrow')) { e.preventDefault(); return; }
   if (edit && sel) {
     const st = e.shiftKey ? 2 : 0.5, m = { ArrowLeft: [-st, 0], ArrowRight: [st, 0], ArrowUp: [0, st], ArrowDown: [0, -st] }[e.key];
     if (m) { e.preventDefault(); nudge(m[0], m[1]); return; }
@@ -576,15 +948,90 @@ cv.addEventListener('keydown', e => {
     if (e.key === 'Escape') { sel = null; refresh(); return; }
   }
   const k = { ArrowLeft: [0.12, 0], ArrowRight: [-0.12, 0], ArrowUp: [0, 0.1], ArrowDown: [0, -0.1] }[e.key];
-  if (k) { cam.yaw += k[0]; cam.pitch = Math.max(-0.25, Math.min(1.5, cam.pitch + k[1])); }
+  if (k && e.shiftKey) pan(-k[0] * 200, k[1] * 200);
+  else if (k) { cam.yaw += k[0]; cam.pitch = Math.max(-0.25, Math.min(1.5, cam.pitch + k[1])); }
   else if (e.key === '+' || e.key === '=') cam.zoom = Math.max(0.2, cam.zoom / 1.15);
   else if (e.key === '-') cam.zoom = Math.min(4, cam.zoom * 1.15);
   else return;
   e.preventDefault(); draw();
 });
-$('#reset').addEventListener('click', () => { cam.yaw = -0.62; cam.pitch = 0.32; cam.zoom = 1; draw(); });
+$('#reset').addEventListener('click', () => { cam.yaw = -0.62; cam.pitch = 0.32; cam.zoom = 1; cam.off = [0, 0, 0]; if (edit) overlay(); draw(); });
+$('#tlB').addEventListener('click', () => { push(true); P.tlZeig = !P.tlZeig; if (!P.tlZeig && sel && sel.tl) sel = null; fill(); changed(); refresh(); });
 $('#lamp').addEventListener('click', e => { glow = !glow; e.currentTarget.setAttribute('aria-pressed', glow); $('#view').classList.toggle('night', glow); draw(); });
-const thm = $('#theme'), setThm = t => { document.documentElement.dataset.theme = t; thm.setAttribute('aria-pressed', t === 'light'); document.querySelector('meta[name=theme-color]').content = t === 'light' ? '#ffffff' : '#121316'; };
+/* 3D-Maus (3Dconnexion SpaceMouse) ueber WebHID, nur Chrome und Edge.
+   Bericht 1: Schieben x, y, z (bei neueren Geraeten folgen Drehen rx, ry, rz), Bericht 2: Drehen, Bericht 3: Tasten.
+   Das Haus folgt der Kappe: drehen und kippen dreht, seitlich und hoch/runter verschiebt, vor/zurueck zoomt. */
+const SM = { devs: [], ax: [0, 0, 0, 0, 0, 0], f: [0, 0, 0, 0, 0, 0], b: 0, t: 0, run: false, last: -1e9, inv: { dreh: false, kipp: false, schieb: false, zoom: false } };
+try { Object.assign(SM.inv, JSON.parse(localStorage.getItem('lichthaus.sm')) || {}); } catch (e) { }
+// solange die 3D-Maus bewegt wird, schickt der 3DxWare-Treiber dem Browser oft zusaetzlich Mausrad und Pfeiltasten: die ignorieren
+const smBusy = () => performance.now() - SM.last < 300;
+function smReport(e) {
+  const d = e.data, g = i => d.getInt16(i, true);
+  if (e.reportId === 1 && d.byteLength >= 6) { SM.ax[0] = g(0); SM.ax[1] = g(2); SM.ax[2] = g(4); if (d.byteLength >= 12) { SM.ax[3] = g(6); SM.ax[4] = g(8); SM.ax[5] = g(10); } }
+  else if (e.reportId === 2 && d.byteLength >= 6) { SM.ax[3] = g(0); SM.ax[4] = g(2); SM.ax[5] = g(4); }
+  else if (e.reportId === 3 && d.byteLength >= 1) {
+    const b = d.getUint8(0);
+    if (b & 1 && !(SM.b & 1)) $('#reset').click();
+    if (b & 2 && !(SM.b & 2)) $('#lamp').click();
+    SM.b = b; return;
+  } else return;
+  if (SM.ax.some(v => Math.abs(v) >= 12)) SM.last = performance.now();
+  if (!SM.run) { SM.run = true; SM.t = performance.now(); requestAnimationFrame(smTick); }
+}
+function smTick(now) {
+  const dt = Math.min(0.05, Math.max(0, (now - SM.t) / 1000));
+  SM.t = now;
+  // Totzone, weiche Kennlinie (feinfuehlig bei kleinem Ausschlag) und Glaettung gegen Ruckeln
+  const k = Math.min(1, dt * 14);
+  for (let i = 0; i < 6; i++) {
+    const v = SM.ax[i], m = Math.max(0, Math.abs(v) - 15) / 335, tgt = Math.sign(v) * Math.pow(Math.min(1, m), 1.7);
+    SM.f[i] += (tgt - SM.f[i]) * k;
+  }
+  const a = SM.f, sg = x => x ? -1 : 1;
+  if (!a.some(v => Math.abs(v) > 0.002)) { SM.f = [0, 0, 0, 0, 0, 0]; SM.run = false; return; }
+  cam.yaw += sg(SM.inv.dreh) * a[5] * 1.8 * dt;
+  cam.pitch = Math.max(-0.25, Math.min(1.5, cam.pitch + sg(SM.inv.kipp) * a[3] * 1.3 * dt));
+  cam.zoom = Math.max(0.2, Math.min(4, cam.zoom * Math.exp(sg(SM.inv.zoom) * a[1] * 1.1 * dt)));
+  if (camB) { const px = Math.max(1, cv.clientHeight) * 0.7 * dt * sg(SM.inv.schieb); pan(a[0] * px, a[2] * px); }
+  if (edit) overlay();
+  draw(); requestAnimationFrame(smTick);
+}
+document.querySelectorAll('#smInv input').forEach(el => {
+  el.checked = !!SM.inv[el.dataset.i];
+  el.addEventListener('change', () => { SM.inv[el.dataset.i] = el.checked; try { localStorage.setItem('lichthaus.sm', JSON.stringify(SM.inv)); } catch (e) { } });
+});
+async function smOpen(list) {
+  const ds = list.filter(d => d.collections.some(c => c.usagePage === 1 && c.usage === 8));
+  for (const d of ds.length ? ds : list) {
+    if (SM.devs.includes(d)) continue;
+    if (!d.opened) await d.open();
+    d.addEventListener('inputreport', smReport); SM.devs.push(d);
+  }
+  if (!SM.devs.length) return;
+  $('#sm').textContent = '3D-Maus verbunden'; $('#sm').setAttribute('aria-pressed', 'true');
+  $('#smNote').textContent = (SM.devs[0].productName || '3D-Maus') + ': drehen und kippen dreht das Haus, seitlich und hoch oder runter verschiebt es, vor und zurück zoomt. Linke Taste setzt die Ansicht zurück, rechte schaltet das Licht.';
+}
+$('#sm').addEventListener('click', async () => {
+  if (!navigator.hid) return msg('Dieser Browser kann keine 3D-Maus ansprechen. Bitte Chrome oder Edge nehmen.');
+  try {
+    const list = await navigator.hid.requestDevice({ filters: [{ vendorId: 0x256f }, { vendorId: 0x046d, usagePage: 1, usage: 8 }, { usagePage: 1, usage: 8 }] });
+    if (!list.length) return msg('Keine 3D-Maus gewählt');
+    await smOpen(list); msg('3D-Maus verbunden');
+  } catch (err) {
+    msg(err && err.name === 'SecurityError' ? 'Die 3D-Maus geht in dieser Ansicht nicht. Bitte die Seite direkt in Chrome oder Edge öffnen.' : '3D-Maus ließ sich nicht öffnen' + (err && err.message ? ': ' + err.message : ''));
+  }
+});
+if (navigator.hid) {
+  // schon einmal erlaubte 3D-Maus gleich wieder verbinden
+  navigator.hid.getDevices().then(list => list.length && smOpen(list)).catch(() => { });
+  // eingesteckt, nachdem die Seite offen ist: gleich verbinden, wenn sie schon einmal erlaubt war
+  navigator.hid.addEventListener('connect', e => smOpen([e.device]).catch(() => { }));
+  navigator.hid.addEventListener('disconnect', e => {
+    SM.devs = SM.devs.filter(d => d !== e.device);
+    if (!SM.devs.length) { $('#sm').textContent = '3D-Maus verbinden'; $('#sm').setAttribute('aria-pressed', 'false'); $('#smNote').textContent = '3D-Maus getrennt.'; SM.ax = [0, 0, 0, 0, 0, 0]; }
+  });
+}
+const thm = $('#theme'), setThm = t => { document.documentElement.dataset.theme = t; thm.setAttribute('aria-pressed', t === 'light'); thm.title = t === 'light' ? 'Dunkles Design' : 'Helles Design'; document.querySelector('meta[name=theme-color]').content = t === 'light' ? '#ffffff' : '#121316'; };
 setThm(document.documentElement.dataset.theme);
 thm.addEventListener('click', () => { const t = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'; setThm(t); try { localStorage.setItem('lichthaus.theme', t); } catch (e) { } });
 const ro = new ResizeObserver(draw); ro.observe($('#view'));

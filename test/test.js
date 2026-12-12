@@ -19,7 +19,7 @@ for (const k in L.PRESETS) {
   const r = run(k, L.PRESETS[k], true);
   // Tabelle in freie Belegung umwandeln: das Haus muss gleich bleiben
   const P = L.normalize(L.PRESETS[k]);
-  for (const w of L.WALLS) P.frei[w] = r.walls[w].items.map(o => ({ t: o.t, u: o.u, v: o.v }));
+  for (const w of Object.keys(r.faces)) P.frei[w] = r.faces[w].items.map(o => ({ t: o.t, ty: o.ty, u: o.u, v: o.v }));
   const r2 = run(k + '-frei', P, false);
   if (!r2 || r2.info.tris !== r.info.tris || Math.abs(r2.info.vol - r.info.vol) > 1e-6) { console.log('FALSCH', k, 'freie Belegung weicht ab'); bad++; }
 }
@@ -38,16 +38,24 @@ for (let k = 0; k < 400; k++) {
     sV: Math.floor(rnd() * 4), sH: Math.floor(rnd() * 4), steg: 0.8 + rnd() * 3, fLage: 30 + rnd() * 40,
     win: { front: cnt(), back: cnt(), left: cnt(), right: cnt() },
     gab: { front: Math.floor(rnd() * 3), back: Math.floor(rnd() * 3), left: Math.floor(rnd() * 3), right: Math.floor(rnd() * 3) },
-    gForm: pick(['rect', 'bogen', 'rund', 'spitz', 'herz', 'stern']), gB: 4 + rnd() * 20, gH: 4 + rnd() * 20, gKreuz: rnd() < 0.5,
+    gForm: pick(['rect', 'bogen', 'rund', 'spitz', 'herz', 'stern']), gB: 4 + rnd() * 20, gH: 4 + rnd() * 20, gsV: Math.floor(rnd() * 4), gsH: Math.floor(rnd() * 3),
     tuer: pick(['front', 'back', 'left', 'right', 'keine']), tForm: pick(['rect', 'bogen', 'spitz']), tB: 8 + rnd() * 20, tH: 10 + rnd() * 30, tVers: (rnd() - 0.5) * 30,
     dfN: Math.floor(rnd() * 4), dfB: 5 + rnd() * 12, dfH: 5 + rnd() * 12, dfKreuz: rnd() < 0.5, dfLage: 20 + rnd() * 60,
     kamin: pick(['kein', 'eckig', 'rund']), kSeite: pick([0, 1]), kU: rnd() * 100, kV: rnd() * 100, kGr: 4 + rnd() * 10, kH: 3 + rnd() * 15, kHohl: rnd() < 0.6,
-    loch: rnd() < 0.3, lD: 1.5 + rnd() * 3, lA: 3 + rnd() * 6, lH: 3 + rnd() * 6
+    loch: rnd() < 0.3, lD: 1.5 + rnd() * 3, lA: 3 + rnd() * 6, lH: 3 + rnd() * 6,
+    f2Form: pick(L.FORMEN), f2B: 4 + rnd() * 20, f2H: 4 + rnd() * 24, s2V: Math.floor(rnd() * 3), s2H: Math.floor(rnd() * 3), fTyp: cnt().map(x => x > 1 ? 'b' : 'a'),
+    eR0: rnd() < 0.3 ? 0 : rnd() * 15, eR1: rnd() < 0.3 ? 0 : rnd() * 3, eR2: rnd() < 0.3 ? 0 : rnd() * 25, eR3: pick([0, 1, 1.6, 2, 5]),
+    kHut: pick(['flach', 'spitz']), kSpH: 2 + rnd() * 12, boden: rnd() < 0.4, bodenS: 0.8 + rnd() * 2, tlD: 20 + rnd() * 30, tlX: (rnd() - 0.5) * 20, tlY: (rnd() - 0.5) * 20,
+    fw: pick(['aus', 'aussen', 'innen']), fwE: cnt().map(x => x > 1), fwG: rnd() < 0.6, fwB: 1 + rnd() * 3, fwA: 6 + rnd() * 20, fwS: rnd() < 0.8,
+    zg: pick(['aus', 'aussen', 'innen']), zgE: cnt().map(x => x < 2), zgL: 3 + rnd() * 8, zgH: 1.5 + rnd() * 3, zgF: 0.5 + rnd(),
+    dR: pick([0, 0.5, 2, 4, 8]), rohr: rnd() < 0.7, rohrU: rnd() * 100, br: pick(['aus', 'aussen', 'innen']), brT: cnt().map(() => pick(['aus', 'h', 'v', 'vs'])), brG: pick(['aus', 'h', 'v', 'vs']), brB: 2 + rnd() * 6, brL: 6 + rnd() * 30, brF: 0.2 + rnd(),
+    dz: pick(['aus', 'aussen', 'innen']), dzArt: pick(['ziegel', 'schindel', 'rilleH', 'rilleV']), dzB: 2 + rnd() * 8, dzH: 2 + rnd() * 6, dzF: 0.5 + rnd(), sturz: pick(['aus', 'aussen', 'innen']),
+    kasten: pick(['aus', 'aussen', 'innen']), treppe: rnd() < 0.4, rinne: rnd() < 0.4, rT: 0.5 + rnd() * 2
   };
   if (rnd() < 0.5) {
     P.frei = {};
-    for (const w of L.WALLS) if (rnd() < 0.5) P.frei[w] = Array.from({ length: Math.floor(rnd() * 6) }, () => {
-      const o = { t: pick(['f', 'g']), u: rnd() * 120, v: rnd() * 150 };
+    for (const w of L.FACES) if (rnd() < 0.4) P.frei[w] = Array.from({ length: Math.floor(rnd() * 6) }, () => {
+      const o = { t: pick(['f', 'g']), ty: rnd() < 0.3 ? 'b' : 'a', u: rnd() * 120, v: rnd() * 150 };
       if (rnd() < 0.5) o.f = pick(L.FORMEN);
       if (rnd() < 0.5) { o.b = 3 + rnd() * 20; o.h = 3 + rnd() * 20; }
       return o;

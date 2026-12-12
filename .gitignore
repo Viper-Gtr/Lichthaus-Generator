@@ -10,3 +10,4 @@ test/slicen.py
 
 # gebaute Einzeldatei (python bauen.py lichthaus-generator.html)
 lichthaus-generator.html
+test/details/
