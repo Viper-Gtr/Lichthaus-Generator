@@ -1,0 +1,12 @@
+# Pruefergebnisse und Slicer-Dateien
+test/stl/
+test/steg/
+*.3mf
+*.gcode
+__pycache__/
+
+# braucht ein privates Hilfsskript, bleibt lokal
+test/slicen.py
+
+# gebaute Einzeldatei (python bauen.py lichthaus-generator.html)
+lichthaus-generator.html

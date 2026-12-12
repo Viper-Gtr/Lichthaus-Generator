@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lichthaus-Generator</title>
+<meta name="claude:search" content="Generator für schlichte Lichthäuser zum 3D-Drucken: Maße, Dachform, Stockwerke, Fenster, Tür, Giebelmotiv, Dachfenster und Kamin einstellen und das Haus als STL zum Slicen herunterladen. Links eine drehbare 3D-Vorschau mit Lichtmodus, rechts die Einstellungen. Auch Leuchthaus, Lichterhaus oder Weihnachtsdeko-Haus mit LED-Teelicht genannt.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#121316);--ink:light-dark(#16181d,#ecebe8);--mut:light-dark(#5b5e66,#a5a7ad);--line:light-dark(#e3e0da,#2e2f34);--soft:light-dark(#f6f4f0,#1c1d21);--acc:light-dark(#c8102e,#ff5a6c);--stage:light-dark(#e9e5df,#26241f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:12px max(16px,2vw);border-bottom:1px solid var(--line)}
+h1{font:800 clamp(26px,3vw,36px)/1.05 Archivo,system-ui,sans-serif;margin:0;letter-spacing:-.01em}
+h1 b{color:var(--acc)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sp{flex:1}
+button,.btn{font:600 15px/1 Inter,system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--mut)}
+button:focus-visible,input:focus-visible,select:focus-visible,canvas:focus-visible,label.btn:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.pre[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+main{flex:1;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(330px,1fr);min-height:0}
+#stage{position:relative;background:var(--stage);min-height:0;transition:background .3s}
+#stage.night{background:#16171c}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+.tools{position:absolute;top:12px;left:12px;right:12px;display:flex;flex-wrap:wrap;gap:8px;pointer-events:none}
+.tools button{pointer-events:auto;background:color-mix(in srgb,var(--bg) 88%,transparent)}
+#lamp[aria-pressed=true]{background:#ffcf73;border-color:#ffcf73;color:#2a1d00}
+.out{position:absolute;left:12px;right:12px;bottom:12px;display:grid;gap:6px;pointer-events:none}
+.out>*{pointer-events:auto;background:color-mix(in srgb,var(--bg) 90%,transparent);border-radius:10px;padding:8px 12px;font-size:14px}
+#info{display:flex;flex-wrap:wrap;gap:4px 16px}
+#info b{font-weight:600}
+#warn{max-height:28vh;overflow:auto;margin:0;padding:8px 12px 8px 30px}
+#warn:empty{display:none}
+#warn li.w::marker{color:var(--acc)}
+#warn li.h{color:var(--mut)}
+.ok{color:light-dark(#11763d,#5ad08b)}
+.bad{color:var(--acc)}
+#panel{overflow:auto;padding:6px max(16px,2vw) 40px;border-left:1px solid var(--line)}
+h2{font:700 19px/1.2 Archivo,system-ui,sans-serif;margin:24px 0 10px}
+.note{font-size:13px;color:var(--mut);margin:10px 0 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px 12px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)}
+label.c{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;grid-column:1/-1}
+input,select{font:16px Inter,system-ui,sans-serif;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
+input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--acc);flex:none}
+[hidden]{display:none!important}
+.scroll{overflow-x:auto}
+table.mx{border-collapse:collapse;margin-top:12px}
+.mx th{font:600 13px Inter,system-ui,sans-serif;color:var(--mut);padding:4px 6px;text-align:left;white-space:nowrap}
+.mx td{padding:3px}
+.mx input{width:64px;text-align:center;padding:0 4px}
+.tip{background:var(--soft);border-radius:12px;padding:14px 16px;margin-top:26px;font-size:15px}
+.tip h2{margin:0 0 6px}
+.tip p{margin:6px 0 0}
+#msg{font-size:14px;color:var(--mut)}
+@media(max-width:900px){body{display:block;height:auto}main{display:block}#stage{height:56vh;position:sticky;top:0;z-index:2}#panel{border:0;overflow:visible}#warn{max-height:16vh}}
+@media(prefers-reduced-motion:reduce){#stage{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Licht<b>haus</b>-Generator</h1>
+  <div class="row" id="presets" aria-label="Vorlagen"></div>
+  <div class="sp"></div>
+  <div class="row">
+    <button id="undo" aria-keyshortcuts="Control+Z">Rückgängig</button>
+    <button id="saveP">Einstellungen sichern</button>
+    <label class="btn" style="display:inline-flex;align-items:center">Einstellungen laden<input id="loadP" type="file" accept=".json,application/json" hidden></label>
+    <button id="stl" class="pri">STL herunterladen</button>
+  </div>
+  <div id="msg" role="status" style="flex-basis:100%"></div>
+</header>
+<main>
+  <section id="stage" aria-label="3D-Vorschau">
+    <canvas id="cv" tabindex="0" aria-label="Haus drehen: ziehen oder Pfeiltasten, zoomen: Mausrad oder Plus und Minus"></canvas>
+    <div class="tools">
+      <button id="lamp" aria-pressed="false">Licht an</button>
+      <button id="reset">Ansicht zurücksetzen</button>
+    </div>
+    <div class="out">
+      <div id="info">Haus wird gebaut …</div>
+      <ul id="warn"></ul>
+    </div>
+  </section>
+  <aside id="panel">
+    <p class="note">Vorlagen nach Fotos geschätzt, das Stadthaus ist 125 mm hoch. Ziehen dreht das Haus, das Mausrad zoomt.</p>
+    <div id="form"></div>
+    <div class="tip">
+      <h2>So druckst du es</h2>
+      <p>Aufrecht auf die offene Unterseite stellen, ohne Stützen. Lagenhöhe 0,2 mm, Wandlinien passend zur Wandstärke (1,6 mm = 4 Linien), so wird das Licht gleichmäßig. Weißes PLA leuchtet schön.</p>
+      <p>Nur ein LED-Teelicht hineinstellen, keine echte Kerze: PLA wird ab etwa 55 °C weich.</p>
+    </div>
+  </aside>
+</main>
+<script src="kern.js"></script>
+<script>
+{
+const L = window.Lichthaus, $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = (v, d = 1) => v.toFixed(d).replace('.', ',');
+const FORMS = [['rect', 'Rechteck'], ['bogen', 'Rundbogen'], ['spitz', 'Spitzbogen'], ['rund', 'Rund'], ['herz', 'Herz'], ['stern', 'Stern']];
+const SEC = [
+  { h: 'Maße', f: [
+    { k: 'W', l: 'Breite (mm)', r: [20, 250, 1] }, { k: 'D', l: 'Tiefe (mm)', r: [20, 250, 1] },
+    { k: 'H', l: 'Traufhöhe (mm)', r: [10, 240, 1] }, { k: 'etagen', l: 'Stockwerke', r: [1, 6, 1] },
+    { k: 'wand', l: 'Wandstärke', o: [[0.8, '0,8 mm · 2 Linien'], [1.2, '1,2 mm · 3 Linien'], [1.6, '1,6 mm · 4 Linien'], [2, '2,0 mm · 5 Linien']] }] },
+  { h: 'Dach', f: [
+    { k: 'dach', l: 'Dachform', o: [['sattel', 'Satteldach'], ['walm', 'Walmdach'], ['kruppel', 'Krüppelwalmdach'], ['mansard', 'Mansarddach'], ['pult', 'Pultdach'], ['flach', 'Flachdach']] },
+    { k: 'neig', l: 'Neigung (°)', r: [10, 80, 1], v: P => P.dach !== 'flach' },
+    { k: 'first', l: 'Giebel oder Traufe', o: [['y', 'Giebel vorn und hinten'], ['x', 'Giebel links und rechts']], v: P => P.dach !== 'flach' },
+    { k: 'neig2', l: 'Neigung oben (°)', r: [5, 60, 1], v: P => P.dach === 'mansard' },
+    { k: 'knick', l: 'Knickhöhe (mm)', r: [1, 200, 1], v: P => P.dach === 'mansard' },
+    { k: 'stuetze', l: 'Innen eine 45°-Decke, wenn das Dach flacher ist (druckt ohne Stützen)', c: 1 }] },
+  { h: 'Fenster', mx: 1, f: [
+    { k: 'fForm', l: 'Form', o: FORMS }, { k: 'fB', l: 'Breite (mm)', r: [2, 200, 0.5] },
+    { k: 'fH', l: 'Höhe (mm)', r: [2, 200, 0.5], v: P => P.fForm !== 'rund' },
+    { k: 'sV', l: 'Sprossen senkrecht', r: [0, 8, 1], v: P => !['herz', 'stern'].includes(P.fForm) },
+    { k: 'sH', l: 'Sprossen waagerecht', r: [0, 8, 1], v: P => !['herz', 'stern'].includes(P.fForm) },
+    { k: 'steg', l: 'Stegbreite (mm)', r: [0.8, 10, 0.2] }, { k: 'fLage', l: 'Höhe in der Etage (%)', r: [10, 90, 1] }] },
+  { h: 'Giebelmotiv', f: [
+    { k: 'gForm', l: 'Form', o: FORMS }, { k: 'gB', l: 'Breite (mm)', r: [2, 200, 0.5] },
+    { k: 'gH', l: 'Höhe (mm)', r: [2, 200, 0.5], v: P => P.gForm !== 'rund' },
+    { k: 'gLage', l: 'Höhe im Giebel (%)', r: [5, 95, 1] },
+    { k: 'gKreuz', l: 'Sprossenkreuz (beim Herz ein Mittelsteg)', c: 1, v: P => P.gForm !== 'stern' }], note: 'Die Anzahl je Giebel steht oben in der Spalte „Giebel“.' },
+  { h: 'Tür', f: [
+    { k: 'tuer', l: 'Wand', o: [['front', 'vorn'], ['back', 'hinten'], ['left', 'links'], ['right', 'rechts'], ['keine', 'keine Tür']] },
+    { k: 'tForm', l: 'Form', o: FORMS.slice(0, 3), v: P => P.tuer !== 'keine' },
+    { k: 'tB', l: 'Breite (mm)', r: [4, 200, 0.5], v: P => P.tuer !== 'keine' }, { k: 'tH', l: 'Höhe (mm)', r: [4, 230, 0.5], v: P => P.tuer !== 'keine' },
+    { k: 'tVers', l: 'Versatz aus der Mitte (mm)', r: [-200, 200, 0.5], v: P => P.tuer !== 'keine' }] },
+  { h: 'Dachfenster', v: P => P.dach !== 'flach', f: [
+    { k: 'dfN', l: 'Anzahl je Dachseite', r: [0, 8, 1] }, { k: 'dfB', l: 'Breite (mm)', r: [2, 100, 0.5] },
+    { k: 'dfH', l: 'Höhe (mm)', r: [2, 100, 0.5] }, { k: 'dfLage', l: 'Lage am Hang (%)', r: [5, 95, 1] },
+    { k: 'dfKreuz', l: 'Sprossenkreuz', c: 1 }] },
+  { h: 'Kamin', f: [
+    { k: 'kamin', l: 'Kamin', o: [['kein', 'kein Kamin'], ['eckig', 'eckig'], ['rund', 'rund']] },
+    { k: 'kSeite', l: 'Dachseite', o: [[0, 'links'], [1, 'rechts']], v: P => P.kamin !== 'kein' && !['flach', 'pult'].includes(P.dach) },
+    { k: 'kU', l: 'Lage entlang (%)', r: [0, 100, 1], v: P => P.kamin !== 'kein' }, { k: 'kV', l: 'Lage am Hang (%)', r: [0, 100, 1], v: P => P.kamin !== 'kein' },
+    { k: 'kGr', l: 'Größe (mm)', r: [3, 60, 0.5], v: P => P.kamin !== 'kein' }, { k: 'kH', l: 'Höhe über Dach (mm)', r: [1, 100, 0.5], v: P => P.kamin !== 'kein' },
+    { k: 'kWand', l: 'Wand (mm)', r: [0.8, 5, 0.1], v: P => P.kamin !== 'kein' && P.kHohl },
+    { k: 'kHohl', l: 'Hohl und nach innen offen', c: 1, v: P => P.kamin !== 'kein' }] },
+  { h: 'Lochreihe unten', f: [
+    { k: 'loch', l: 'Lochreihe am Sockel', c: 1 },
+    { k: 'lD', l: 'Lochdurchmesser (mm)', r: [1, 10, 0.1], v: P => P.loch }, { k: 'lA', l: 'Abstand (mm)', r: [2, 30, 0.5], v: P => P.loch },
+    { k: 'lH', l: 'Höhe (mm)', r: [1, 50, 0.5], v: P => P.loch }] },
+  { h: 'Abstände', f: [
+    { k: 'rand', l: 'Rand zur Hausecke (mm)', r: [0.8, 10, 0.1] }, { k: 'abst', l: 'Abstand zwischen Öffnungen (mm)', r: [0.8, 10, 0.1] }] }
+];
+const ALL = SEC.flatMap(s => s.f), BYK = Object.fromEntries(ALL.map(f => [f.k, f]));
+
+/* Zustand */
+const KEY = 'lichthaus.v1';
+let P, preset = null, hist = [], lastPush = 0, res = null;
+try { const s = localStorage.getItem(KEY); if (s) P = L.normalize(JSON.parse(s)); } catch (e) { P = null; }
+if (!P) { P = L.normalize(L.PRESETS['Stadthaus']); preset = 'Stadthaus'; }
+const store = () => { try { localStorage.setItem(KEY, JSON.stringify(P)); } catch (e) { } };
+const push = (force) => { const now = Date.now(); if (force || now - lastPush > 900) { hist.push(JSON.stringify(P)); if (hist.length > 100) hist.shift(); } lastPush = now; };
+
+/* Formular */
+const field = f => {
+  const id = 'f-' + f.k;
+  if (f.c) return `<label class="c" id="w-${f.k}"><input type="checkbox" id="${id}">${esc(f.l)}</label>`;
+  const inp = f.o ? `<select id="${id}">${f.o.map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join('')}</select>`
+    : `<input type="number" id="${id}" min="${f.r[0]}" max="${f.r[1]}" step="${f.r[2]}" inputmode="decimal">`;
+  return `<label class="f" id="w-${f.k}">${esc(f.l)}${inp}</label>`;
+};
+function matrix() {
+  const n = P.etagen;
+  return `<div class="scroll"><table class="mx"><tr><th>Fenster je Wand</th>${Array.from({ length: n }, (_, e) => `<th>${e ? e + '. OG' : 'EG'}</th>`).join('')}<th>Giebel</th></tr>` +
+    L.WALLS.map(w => `<tr><th>${L.WNAME[w]}</th>${P.win[w].map((v, e) => `<td><input type="number" min="0" max="12" step="1" id="m-${w}-${e}" aria-label="${L.WNAME[w]} ${e ? e + '. OG' : 'EG'}"></td>`).join('')}<td><input type="number" min="0" max="6" step="1" id="g-${w}" aria-label="${L.WNAME[w]} Giebel"></td></tr>`).join('') + '</table></div>';
+}
+function renderForm() {
+  $('#form').innerHTML = SEC.map((s, i) => `<section id="s-${i}"><h2>${esc(s.h)}</h2><div class="grid">${s.f.map(field).join('')}</div>${s.mx ? '<div id="mx">' + matrix() + '</div>' : ''}${s.note ? `<p class="note">${esc(s.note)}</p>` : ''}</section>`).join('');
+  fill();
+}
+function fill() {
+  for (const f of ALL) { const el = $('#f-' + f.k); if (f.c) el.checked = !!P[f.k]; else el.value = P[f.k]; }
+  for (const w of L.WALLS) { P.win[w].forEach((v, e) => { $(`#m-${w}-${e}`).value = v; }); $('#g-' + w).value = P.gab[w]; }
+  vis();
+}
+function vis() {
+  SEC.forEach((s, i) => { $('#s-' + i).hidden = s.v ? !s.v(P) : false; });
+  for (const f of ALL) $('#w-' + f.k).hidden = f.v ? !f.v(P) : false;
+  const ks = $('#f-kSeite'), lab = P.first === 'x' ? ['vorn', 'hinten'] : ['links', 'rechts'];
+  ks.options[0].text = lab[0]; ks.options[1].text = lab[1];
+  document.querySelectorAll('.pre').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === preset ? 'true' : 'false'));
+}
+$('#form').addEventListener('input', e => {
+  const el = e.target, id = el.id;
+  let m;
+  if ((m = id.match(/^m-(\w+)-(\d+)$/)) || (m = id.match(/^g-(\w+)$/))) {
+    if (el.value === '') return;
+    push(); const v = Math.max(0, Math.round(+el.value) || 0);
+    if (m[2] !== undefined) P.win[m[1]][+m[2]] = v; else P.gab[m[1]] = v;
+  } else if (id.startsWith('f-')) {
+    const k = id.slice(2), f = BYK[k];
+    let v;
+    if (f.c) v = el.checked;
+    else if (f.o) v = typeof f.o[0][0] === 'number' ? +el.value : el.value;
+    else { if (el.value === '' || !isFinite(+el.value)) return; v = +el.value; }
+    push(); P[k] = v;
+    if (k === 'etagen') { const n = L.normalize(P); P.win = n.win; $('#mx').innerHTML = matrix(); fill(); }
+  } else return;
+  preset = null; vis(); store(); schedule();
+});
+$('#presets').innerHTML = Object.keys(L.PRESETS).map(k => `<button class="pre" data-p="${esc(k)}" aria-pressed="false">${esc(k)}</button>`).join('');
+$('#presets').addEventListener('click', e => {
+  const b = e.target.closest('.pre'); if (!b) return;
+  push(true); preset = b.dataset.p; P = L.normalize(L.PRESETS[preset]); renderForm(); store(); schedule(true);
+});
+const undo = () => { if (!hist.length) return msg('Nichts zum Zurücknehmen'); P = L.normalize(JSON.parse(hist.pop())); preset = null; renderForm(); store(); schedule(); };
+$('#undo').addEventListener('click', undo);
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.shiftKey) { e.preventDefault(); undo(); } });
+
+/* Erzeugen */
+let pend = false, refit = false;
+function schedule(fit) { refit = refit || !!fit; if (pend) return; pend = true; requestAnimationFrame(build); }
+function build() {
+  pend = false;
+  try { res = L.generate(P); } catch (err) { $('#warn').innerHTML = `<li class="w">${esc(err.message)}</li>`; return; }
+  const i = res.info;
+  $('#info').innerHTML = `<span><b>Höhe</b> ${fmt(i.hoehe)} mm</span><span><b>Grundfläche</b> ${fmt(res.P.W, 0)} × ${fmt(res.P.D, 0)} mm</span><span><b>Innen</b> ${fmt(i.innen[0])} × ${fmt(i.innen[1])} mm</span><span><b>Volumen</b> ${fmt(i.vol / 1000, 1)} cm³</span><span class="${i.dicht ? 'ok' : 'bad'}">${i.dicht ? 'Netz dicht' : 'Netz nicht dicht'}</span>`;
+  $('#warn').innerHTML = res.warn.map(w => `<li class="w">${esc(w)}</li>`).join('') + res.hint.map(w => `<li class="h">${esc(w)}</li>`).join('');
+  upload(res, refit); refit = false;
+}
+
+/* Speichern */
+let DL = null;
+if (window.claude && window.claude.use) window.claude.use('downloads').then(d => { DL = d; }, () => { });
+function msg(t) { $('#msg').textContent = t; clearTimeout(msg.t); msg.t = setTimeout(() => { $('#msg').textContent = ''; }, 6000); }
+async function save(name, data) {
+  if (DL) {
+    try { await DL.save({ filename: name, data }); msg(name + ' gespeichert'); }
+    catch (e) { msg(e && e.code === 'declined' ? 'Speichern abgebrochen' : 'Speichern ging nicht (' + (e && e.code || 'Fehler') + ')'); }
+    return;
+  }
+  if (window.claude) { msg('Speichern geht in dieser Ansicht nicht. Bitte die Seite im Browser öffnen.'); return; }
+  const url = URL.createObjectURL(new Blob([data])), a = document.createElement('a');
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000); msg(name + ' gespeichert');
+}
+$('#stl').addEventListener('click', () => {
+  if (!res) return;
+  const r = res, n = `lichthaus-${Math.round(r.P.W)}x${Math.round(r.P.D)}x${Math.round(r.info.hoehe)}.stl`;
+  save(n, L.stl(r));
+});
+$('#saveP').addEventListener('click', () => save('lichthaus-einstellungen.json', JSON.stringify(P, null, 1)));
+$('#loadP').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { const d = JSON.parse(await f.text()); push(true); P = L.normalize(d); preset = null; renderForm(); store(); schedule(true); msg('Einstellungen geladen'); }
+  catch (err) { msg('Die Datei ist keine gültige Einstellungsdatei'); }
+  e.target.value = '';
+});
+
+/* 3D-Vorschau (WebGL) */
+const cv = $('#cv'), gl = cv.getContext('webgl', { antialias: true, premultipliedAlpha: false });
+const V = {
+  sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+  cr: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+  n: a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }
+};
+const cam = { yaw: -0.62, pitch: 0.32, zoom: 1, ctr: [0, 0, 0], R: 100 };
+let glow = false, nVert = 0, prog, buf;
+if (!gl) $('#info').textContent = 'Dieser Browser zeigt kein WebGL. Die STL lässt sich trotzdem herunterladen.';
+else {
+  const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; };
+  prog = gl.createProgram();
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec3 p;attribute vec3 n;attribute float c;uniform mat4 M;varying vec3 N;varying float C;varying vec3 Q;void main(){N=n;C=c;Q=p;gl_Position=M*vec4(p,1.0);}'));
+  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, `precision mediump float;varying vec3 N;varying float C;varying vec3 Q;uniform float G;uniform vec3 K;uniform float R;
+void main(){vec3 n=normalize(N);vec3 l1=normalize(vec3(-0.55,-0.85,0.9));vec3 l2=normalize(vec3(0.8,0.35,0.35));
+if(C>2.5){float d=length(Q.xy-K.xy)/R;float a=(1.0-smoothstep(0.35,1.5,d));gl_FragColor=G>0.5?vec4(1.0,0.74,0.38,a*0.5*exp(-d*d*1.6)):vec4(0.0,0.0,0.0,a*0.12);return;}
+float l=max(dot(n,l1),0.0)*0.62+max(dot(n,l2),0.0)*0.22+0.24;vec3 b=vec3(0.97,0.96,0.93)*l;
+if(G>0.5){b=(C>0.5&&C<1.5)?vec3(1.0,0.8,0.46)*(0.82+0.25*max(dot(n,l1),0.0)):vec3(0.5,0.4,0.31)*l+vec3(0.12,0.07,0.025);}
+gl_FragColor=vec4(b,1.0);}`));
+  gl.linkProgram(prog); gl.useProgram(prog);
+  buf = gl.createBuffer();
+  gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+}
+function upload(r, fit) {
+  if (!gl) return;
+  const p = r.pos, I = r.idx, c = r.cls, n = I.length / 3, a = new Float32Array((n * 3 + 6) * 7);
+  let o = 0, x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z1 = 0;
+  for (let k = 0; k < n; k++) {
+    const A = [p[I[3 * k] * 3], p[I[3 * k] * 3 + 1], p[I[3 * k] * 3 + 2]], B = [p[I[3 * k + 1] * 3], p[I[3 * k + 1] * 3 + 1], p[I[3 * k + 1] * 3 + 2]], C = [p[I[3 * k + 2] * 3], p[I[3 * k + 2] * 3 + 1], p[I[3 * k + 2] * 3 + 2]];
+    const nn = V.n(V.cr(V.sub(B, A), V.sub(C, A)));
+    for (const q of [A, B, C]) { a.set([q[0], q[1], q[2], nn[0], nn[1], nn[2], c[k]], o); o += 7; x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); z1 = Math.max(z1, q[2]); }
+  }
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, g = 2.5 * Math.max(x1 - x0, y1 - y0, z1);
+  for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) { a.set([cx + x * g, cy + y * g, -0.05, 0, 0, 1, 3], o); o += 7; }
+  nVert = n * 3 + 6;
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, a, gl.STATIC_DRAW);
+  const at = (nm, s, off) => { const l = gl.getAttribLocation(prog, nm); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, s, gl.FLOAT, false, 28, off); };
+  at('p', 3, 0); at('n', 3, 12); at('c', 1, 24);
+  cam.ctr = [cx, cy, z1 * 0.5]; cam.R = Math.max(x1 - x0, y1 - y0) * 0.9;
+  cam.r = Math.hypot(x1 - x0, y1 - y0, z1) / 2;
+  if (fit) cam.zoom = 1;
+  draw();
+}
+function draw() {
+  if (!gl || !nVert) return;
+  const w = cv.clientWidth, h = cv.clientHeight, d = Math.min(window.devicePixelRatio || 1, 2);
+  if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
+  gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  const asp = cv.width / Math.max(1, cv.height), half = Math.min(0.3, Math.atan(Math.tan(0.3) * asp));
+  const dist = cam.r / Math.sin(half) * 1.06 * cam.zoom, cp = Math.cos(cam.pitch);
+  const e = [cam.ctr[0] + dist * cp * Math.sin(cam.yaw), cam.ctr[1] - dist * cp * Math.cos(cam.yaw), cam.ctr[2] + dist * Math.sin(cam.pitch)];
+  const z = V.n(V.sub(e, cam.ctr)), x = V.n(V.cr([0, 0, 1], z)), y = V.cr(z, x);
+  const view = [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -V.dot(x, e), -V.dot(y, e), -V.dot(z, e), 1];
+  const f = 1 / Math.tan(0.3), nr = dist * 0.05, fr = dist * 20;
+  const pr = [f / asp, 0, 0, 0, 0, f, 0, 0, 0, 0, (fr + nr) / (nr - fr), -1, 0, 0, 2 * fr * nr / (nr - fr), 0];
+  const M = new Array(16);
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { let s = 0; for (let k = 0; k < 4; k++) s += pr[k * 4 + j] * view[i * 4 + k]; M[i * 4 + j] = s; }
+  gl.uniformMatrix4fv(gl.getUniformLocation(prog, 'M'), false, new Float32Array(M));
+  gl.uniform1f(gl.getUniformLocation(prog, 'G'), glow ? 1 : 0);
+  gl.uniform3fv(gl.getUniformLocation(prog, 'K'), cam.ctr); gl.uniform1f(gl.getUniformLocation(prog, 'R'), cam.R);
+  gl.drawArrays(gl.TRIANGLES, 0, nVert);
+}
+const ptr = new Map();
+cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); ptr.set(e.pointerId, [e.clientX, e.clientY]); });
+cv.addEventListener('pointermove', e => {
+  if (!ptr.has(e.pointerId)) return;
+  const old = ptr.get(e.pointerId);
+  if (ptr.size === 1) { cam.yaw -= (e.clientX - old[0]) * 0.01; cam.pitch = Math.max(-0.25, Math.min(1.5, cam.pitch + (e.clientY - old[1]) * 0.01)); }
+  else if (ptr.size === 2) {
+    const [a, b] = [...ptr.values()], d0 = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    ptr.set(e.pointerId, [e.clientX, e.clientY]);
+    const [a2, b2] = [...ptr.values()], d1 = Math.hypot(a2[0] - b2[0], a2[1] - b2[1]);
+    if (d0 > 0 && d1 > 0) cam.zoom = Math.max(0.2, Math.min(4, cam.zoom * d0 / d1));
+  }
+  ptr.set(e.pointerId, [e.clientX, e.clientY]); draw();
+});
+const up = e => ptr.delete(e.pointerId);
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+cv.addEventListener('wheel', e => { e.preventDefault(); cam.zoom = Math.max(0.2, Math.min(4, cam.zoom * Math.exp(e.deltaY * 0.001))); draw(); }, { passive: false });
+cv.addEventListener('keydown', e => {
+  const k = { ArrowLeft: [0.12, 0], ArrowRight: [-0.12, 0], ArrowUp: [0, 0.1], ArrowDown: [0, -0.1] }[e.key];
+  if (k) { cam.yaw += k[0]; cam.pitch = Math.max(-0.25, Math.min(1.5, cam.pitch + k[1])); }
+  else if (e.key === '+' || e.key === '=') cam.zoom = Math.max(0.2, cam.zoom / 1.15);
+  else if (e.key === '-') cam.zoom = Math.min(4, cam.zoom * 1.15);
+  else return;
+  e.preventDefault(); draw();
+});
+$('#reset').addEventListener('click', () => { cam.yaw = -0.62; cam.pitch = 0.32; cam.zoom = 1; draw(); });
+$('#lamp').addEventListener('click', e => { glow = !glow; e.currentTarget.setAttribute('aria-pressed', glow); e.currentTarget.textContent = glow ? 'Licht aus' : 'Licht an'; $('#stage').classList.toggle('night', glow); draw(); });
+const ro = new ResizeObserver(draw); ro.observe($('#stage'));
+
+renderForm();
+schedule(true);
+}
+</script>
+</body>
+</html>
