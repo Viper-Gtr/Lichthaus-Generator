@@ -1,15 +1,17 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="de" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#121316">
+<script>try { const t = localStorage.getItem('lichthaus.theme'); if (t === 'light') { document.documentElement.dataset.theme = t; document.querySelector('meta[name=theme-color]').content = '#ffffff'; } } catch (e) { }</script>
 <title>Lichthaus-Generator</title>
 <meta name="claude:search" content="Generator für schlichte Lichthäuser zum 3D-Drucken: Maße, Dachform, Stockwerke, Fenster, Tür, Giebelmotiv, Dachfenster und Kamin einstellen und das Haus als STL zum Slicen herunterladen. Links eine drehbare 3D-Vorschau mit Lichtmodus, rechts die Einstellungen. Auch Leuchthaus, Lichterhaus oder Weihnachtsdeko-Haus mit LED-Teelicht genannt.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#121316);--ink:light-dark(#16181d,#ecebe8);--mut:light-dark(#5b5e66,#a5a7ad);--line:light-dark(#e3e0da,#2e2f34);--soft:light-dark(#f6f4f0,#1c1d21);--acc:light-dark(#c8102e,#ff5a6c);--stage:light-dark(#e9e5df,#26241f)}
+:root{color-scheme:dark;--bg:light-dark(#fff,#121316);--ink:light-dark(#16181d,#ecebe8);--mut:light-dark(#5b5e66,#a5a7ad);--line:light-dark(#e3e0da,#2e2f34);--soft:light-dark(#f6f4f0,#1c1d21);--acc:light-dark(#c8102e,#ff5a6c);--stage:light-dark(#e9e5df,#26241f)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -94,10 +96,10 @@ table.mx{border-collapse:collapse;margin-top:12px}
 </header>
 <main>
   <section id="stage" aria-label="3D-Vorschau">
-    <div id="view">
+    <div id="view" class="night">
       <canvas id="cv" tabindex="0" aria-label="3D-Vorschau des Hauses. Drehen mit Ziehen oder Pfeiltasten, zoomen mit Mausrad, zwei Fingern oder Plus und Minus"></canvas>
       <div class="tools">
-        <button id="lamp" aria-pressed="false" title="Licht an oder aus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2V17h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"/></svg>Licht</button>
+        <button id="lamp" aria-pressed="true" title="Licht an oder aus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2V17h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"/></svg>Licht</button>
         <button id="reset" class="ico" aria-label="Ansicht zurücksetzen" title="Ansicht zurücksetzen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
       </div>
     </div>
@@ -112,6 +114,10 @@ table.mx{border-collapse:collapse;margin-top:12px}
     <section>
       <h2>Einstellungen als Datei</h2>
       <div class="row"><button id="saveP">Sichern</button><button id="loadB">Laden</button><input id="loadP" type="file" accept=".json,application/json" hidden></div>
+    </section>
+    <section>
+      <h2>Darstellung</h2>
+      <div class="row"><button id="theme" aria-pressed="false">Helles Design</button></div>
     </section>
     <div class="tip">
       <h2>So druckst du es</h2>
@@ -298,7 +304,7 @@ const V = {
   n: a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }
 };
 const cam = { yaw: -0.62, pitch: 0.32, zoom: 1, ctr: [0, 0, 0], R: 100 };
-let glow = false, nVert = 0, prog, buf;
+let glow = true, nVert = 0, prog, buf;
 if (!gl) $('#info').textContent = 'Dieser Browser zeigt kein WebGL. Die STL lässt sich trotzdem herunterladen.';
 else {
   const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; };
@@ -380,6 +386,9 @@ cv.addEventListener('keydown', e => {
 });
 $('#reset').addEventListener('click', () => { cam.yaw = -0.62; cam.pitch = 0.32; cam.zoom = 1; draw(); });
 $('#lamp').addEventListener('click', e => { glow = !glow; e.currentTarget.setAttribute('aria-pressed', glow); $('#view').classList.toggle('night', glow); draw(); });
+const thm = $('#theme'), setThm = t => { document.documentElement.dataset.theme = t; thm.setAttribute('aria-pressed', t === 'light'); document.querySelector('meta[name=theme-color]').content = t === 'light' ? '#ffffff' : '#121316'; };
+setThm(document.documentElement.dataset.theme);
+thm.addEventListener('click', () => { const t = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'; setThm(t); try { localStorage.setItem('lichthaus.theme', t); } catch (e) { } });
 const ro = new ResizeObserver(draw); ro.observe($('#view'));
 
 renderForm();
