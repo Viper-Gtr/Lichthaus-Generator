@@ -914,16 +914,30 @@ function generate(Pin) {
         const zTop = hMax + P.kH, Fw = OF[w].F, cc = xy(sc, oc), fl = Math.max(1.2, bt);
         const uOf = sv => { const [x, y] = xy(sv, 0); return to2(Fw, [x, y, 0])[0]; };
         const uu = [uOf(sc - a), uOf(sc + a)], u0 = Math.min(...uu), u1 = Math.max(...uu);
-        // Durchbruch in der Hauswand bis knapp unter die Dachunterseite
+        const topAt = (L, u) => { let m = -Infinity; for (let i = 0; i < L.length; i++) { const p = L[i], q = L[(i + 1) % L.length]; if ((p[0] - u) * (q[0] - u) <= 0 && p[0] !== q[0]) m = Math.max(m, p[1] + (q[1] - p[1]) * (u - p[0]) / (q[0] - p[0])); } return m; };
+        /* Hohl ist der Kamin zur Hauswand hin offen. Wo die Wand endet (zC), schliesst eine eigene vierte Wand den Schacht:
+           der Querschnitt Li wird darueber bei o = ob abgeschnitten (Li2, Schnittpunkte X1 und X2). */
+        let zC = 0, cut = null;
+        if (Li) {
+          const wi = Li[0][0];
+          zC = Math.max(fl + 1, Math.min(zTop - 1, Math.min(topAt(OF[w].uv, uOf(sc - wi)), topAt(OF[w].uv, uOf(sc + wi))) - 0.5));
+          let ob = kw - e; while (Li.some(p => Math.abs(p[1] - ob) < 1e-6)) ob += 0.01;
+          let i1 = -1, i2 = -1;
+          for (let i = 0; i + 1 < Li.length; i++) { if (Li[i][1] < ob && Li[i + 1][1] > ob) i1 = i; if (Li[i][1] > ob && Li[i + 1][1] < ob) i2 = i; }
+          const at = i => { const A = Li[i], B = Li[i + 1], s = (ob - A[1]) / (B[1] - A[1]); return [A[0] + s * (B[0] - A[0]), ob]; };
+          if (i1 >= 0 && i2 > i1) { const X1 = at(i1), X2 = at(i2); cut = { i1, i2, X1, X2, Li2: [X1].concat(Li.slice(i1 + 1, i2 + 1), [X2]), strip: Li.slice(0, i1 + 1).concat([X1, X2], Li.slice(i2 + 1)) }; }
+          else Li = null;
+        }
+        // Durchbruch in der Hauswand bis knapp unter die vierte Wand
         let hole = false;
         if (Li) {
           const wi = Li[0][0] - 0.4, hu = [uOf(sc - wi), uOf(sc + wi)], h0 = Math.min(...hu), h1 = Math.max(...hu);
-          const topAt = (L, u) => { let m = -Infinity; for (let i = 0; i < L.length; i++) { const p = L[i], q = L[(i + 1) % L.length]; if ((p[0] - u) * (q[0] - u) <= 0 && p[0] !== q[0]) m = Math.max(m, p[1] + (q[1] - p[1]) * (u - p[0]) / (q[0] - p[0])); } return m; };
           const vb = Math.max(fl, bt + m) + 0.3, vt = Math.min(topAt(IF[w].uv, h0), topAt(IF[w].uv, h1), topAt(OF[w].uv, h0), topAt(OF[w].uv, h1)) - m - 0.3;
-          if (vt - vb >= 2 && h1 - h0 >= 1) { const vq = Math.min(vt, zTop - 1), O = [[h0, vb], [h1, vb], [h1, vq], [h0, vq]]; hole = { kind: 'win', outline: O, panes: [O] }; }
+          const vq = Math.min(vt, zC - 0.6);
+          if (vq - vb >= 2 && h1 - h0 >= 1) { const O = [[h0, vb], [h1, vb], [h1, vq], [h0, vq]]; hole = { kind: 'win', outline: O, panes: [O] }; }
         }
         obst[w] = (obst[w] || []).concat([[[u0, 0], [u1, 0], [u1, zTop + 1], [u0, zTop + 1]]]);
-        chim = { ext: true, w, xy, sc, Lo, Li, fl, zTop, oc, hole, u0, u1 };
+        chim = { ext: true, w, xy, sc, Lo, Li, fl, zTop, oc, hole, u0, u1, zC, cut };
         chimInfo = { tag, role: want, C, hitC: [cc[0], cc[1], 0], zTop, a, ok: true, top: zTop + (P.kHut === 'spitz' ? P.kSpH : 0), outline: [], rTag: w, rOff: 2 * a - e + 0.15, rOutline: [[u0, 0], [u1, 0], [u1, zTop], [u0, zTop]], snapU: lim[0], snapV: lim[1] };
       }
     } else {
@@ -1520,16 +1534,27 @@ function generate(Pin) {
       M.q(P3(-wo, -e, 0), P3(wo, -e, 0), P3(wo, -e, zTop), P3(-wo, -e, zTop), home, 0, ns);
       if (spike) pyr(Lo.map(([sv, o]) => P3(sv, o, zTop))); else addFace(M, ob(Lo, zTop), [], [0, 0, 1], 0, ns);
     } else {
-      const wi = Li[0][0];
-      vSoll -= area(Li) * (zTop - fl);
-      const hs = [[-wo, 0], [wo, 0], [wo, zTop], [wi, zTop], [wi, fl], [-wi, fl], [-wi, zTop], [-wo, zTop]];
-      addFace(M, hs.map(([sv, z]) => ({ x: sv, y: z, p: P3(sv, -e, z) })), [], home, 0, ns);
+      // unten offen zur Hauswand, ab zC mit eigener vierter Wand
+      const wi = Li[0][0], { zC } = chim, { i1, i2, X1, X2, Li2, strip } = chim.cut;
+      vSoll -= area(Li) * (zC - fl) + area(Li2) * (zTop - zC);
+      const pl = L => L.map(([sv, z]) => ({ x: sv, y: z, p: P3(sv, -e, z) }));
+      addFace(M, pl([[-wo, 0], [wo, 0], [wo, zTop], [-wo, zTop]]), [pl([[-wi, fl], [wi, fl], [wi, zC], [-wi, zC]])], home, 0, ns);
       addFace(M, ob(Li, fl), [], [0, 0, 1], 0, ns);
-      for (let i = 0; i + 1 < Li.length; i++) { const A = P3(...Li[i], fl), B = P3(...Li[i + 1], fl), o = outw(A, B); M.q(A, B, P3(...Li[i + 1], zTop), P3(...Li[i], zTop), [-o[0], -o[1], 0], 1, ns); }
+      const inw = (A, B) => { const o = outw(A, B); return [-o[0], -o[1], 0]; };
+      const triI = (a, b, c, want) => dot(cross(sub(b, a), sub(c, a)), want) < 0 ? M.t(a, c, b, 1, ns) : M.t(a, b, c, 1, ns);
+      for (let i = 0; i + 1 < Li.length; i++) {
+        const A = P3(...Li[i], fl), B = P3(...Li[i + 1], fl), C = P3(...Li[i + 1], zC), D = P3(...Li[i], zC), n = inw(A, B);
+        const X = i === i1 ? X1 : i === i2 ? X2 : null;
+        if (!X) M.q(A, B, C, D, n, 1, ns);
+        else { const Xp = P3(...X, zC); triI(A, B, C, n); triI(A, C, Xp, n); triI(A, Xp, D, n); }
+      }
+      addFace(M, ob(strip, zC), [], [0, 0, -1], 1, ns);
+      for (let i = 0; i + 1 < Li2.length; i++) { const A = P3(...Li2[i], zC), B = P3(...Li2[i + 1], zC); M.q(A, B, P3(...Li2[i + 1], zTop), P3(...Li2[i], zTop), inw(A, B), 1, ns); }
+      M.q(P3(...X2, zC), P3(...X1, zC), P3(...X1, zTop), P3(...X2, zTop), mul(home, -1), 1, ns);
       if (spike) {
-        addFace(M, ob(Li, zTop), [], [0, 0, -1], 1, ns);
-        pyr(Lo.map(([sv, o]) => P3(sv, o, zTop)).concat([P3(-wi, -e, zTop), P3(wi, -e, zTop)]));
-      } else addFace(M, ob(Lo.concat(Li.slice().reverse()), zTop), [], [0, 0, 1], 0, ns);
+        addFace(M, ob(Li2, zTop), [], [0, 0, -1], 1, ns);
+        pyr(Lo.map(([sv, o]) => P3(sv, o, zTop)));
+      } else addFace(M, ob(Lo, zTop), [ob(Li2, zTop)], [0, 0, 1], 0, ns);
     }
   }
   // Kamin
